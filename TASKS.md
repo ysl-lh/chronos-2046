@@ -59,3 +59,15 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] Responsive timeline (list on phones), new ending (2046 → 2026), contrast fixes
 - [x] Unit tests (navigation reachability, tour data, jury safety) and rewritten Playwright suites (desktop + mobile, FR/AR)
 - [ ] Real-GPU profiling on physical devices (not available in this environment)
+
+## Phase C — Alignment with the official brief (branch `chronos-v2`)
+- [x] Fading memories of the future: unanchored fictional exhibits fade over time (veil, scrambled label, HUD gauge); real exhibits anchor them; panels/accessible text never fade; setting to disable
+- [x] Visitor pledge « Votre œuvre pour 2046 » (ending + accessible museum), exhibited on a lobby plaque with the 20th-edition tribute; never persisted in jury mode
+- [x] Ephemeral exhibition: a lobby plaque that features a different exhibit each day
+- [x] Jury demo step « Effacement des souvenirs »; onboarding step « Le temps presse »
+- [x] Lithium-ion subtitle clarifies Nobel 2019 vs 1991 commercialisation
+- [x] Fix: context-loss overlay shown after returning from the ending
+- [x] `docs/JURY.md` compliance table against the official brief
+- [ ] « Collection insolite » (citizen science, happy accidents — Foldit, Galaxy Zoo…) with verified sources
+- [ ] Real exhibits 2022–2026 (e.g. NIF ignition, DART, R21 malaria vaccine) — needs new models and wing slots
+

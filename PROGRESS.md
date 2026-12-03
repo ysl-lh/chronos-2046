@@ -10,10 +10,14 @@
 - Production load (same script, before → after, Chromium headless): FCP 1036 → 928 ms, LCP 1124 → 991 ms, transfer 338 → 495 KB (fonts are now same-origin; the baseline did not count the third-party Google font files). Throttled 1.6 Mbps / 150 ms: FCP 2254 → 2295 ms, LCP 2306 → 2388 ms, ready 3045 → 3211 ms — slightly slower on slow networks because of the self-hosted font bytes.
 - Playwright against production: 19/19 ✔.
 
+## Phase C (2026-12-03) — alignment with the official brief (branch `chronos-v2`)
+- Fading memories of the future (`src/store/memory.ts`), visitor pledge + 20th-edition plaque, daily ephemeral exhibition, jury step, onboarding step, `docs/JURY.md` compliance table.
+- Fixed a pre-existing bug: returning to the museum after the ending showed the « graphics interrupted » overlay (the old canvas's forced context loss set `contextLost`).
+- Checks: typecheck ✔, lint ✔, Vitest 37/37 ✔, build ✔. Playwright 20 tests: all pass; in a full headless SwiftShader run 5 flight-heavy tests can hit the 60 s timeout and pass when re-run alone.
+
 ## Known issues / limitations
 - `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.
 - No real-GPU benchmark (headless SwiftShader only); Auto quality uses `PerformanceMonitor` plus a device heuristic.
 - Pointer lock (optional FPS mode) is only exercised through the drag-to-look fallback in e2e.
-- The official Nuit de l’Info 2026 text could not be retrieved; compliance is documented against the project brief (`docs/JURY.md`).
 - Arabic and French copy was reviewed carefully but not by native-speaker testers.
 - Vercel preview deployments require Vercel authentication; production is public.

@@ -17,7 +17,7 @@ Node 18 is the local runtime, which is why Vite 6 (not 7) is used.
 ## Architecture
 - `src/data` — exhibit metadata (`exhibits.ts`), content types, localized content packs (`content/en|fr|ar.ts`).
 - `src/i18n` — UI strings and `useT()` / `useContent()` hooks.
-- `src/store` — Zustand store (`useGame`) persisted to localStorage; pure progress logic in `progress.ts` (unit tested).
+- `src/store` — Zustand store (`useGame`) persisted to localStorage; pure progress logic in `progress.ts` and fading-memory / pledge logic in `memory.ts` (unit tested).
 - `src/world` — museum layout (`layout.ts`: rooms, doors, wall boxes, exhibit placements), architecture meshes, procedural textures, materials.
 - `src/exhibits` — one procedural model per `ModelKey`, pedestal/label wrapper, interaction targets.
 - `src/player` — controller (drag-to-look, optional FPS), collision (`collision.ts`), click navigation (`navigation.ts`: BFS fly-to, unit tested), `actions.ts` (approach/tour/portal), pointer lock, touch input.
