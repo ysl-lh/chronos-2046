@@ -1,0 +1,143 @@
+import { useFrame } from '@react-three/fiber';
+import { memo, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import { Portal } from '../components/Portal';
+import { EXHIBIT_BY_ID } from '../data/exhibits';
+import type { WingId } from '../data/types';
+import { useContent, useLang, useT } from '../i18n';
+import { isPortalUnlocked, nextTourStop } from '../store/progress';
+import { useGame } from '../store/useGame';
+import { PLACEMENTS, PORTAL, QUIZ_POINTS, type Placement } from '../world/layout';
+import { G, mat } from '../world/materials';
+import { THEMES } from '../world/Architecture';
+import { labelTexture } from './label';
+import { MODELS, useMotion } from './models';
+
+export interface InteractData {
+  kind: 'exhibit' | 'quiz' | 'portal';
+  id?: string;
+  wing?: WingId;
+}
+
+const hitMaterial = new THREE.MeshBasicMaterial({ visible: false });
+
+const Stand = memo(function Stand({ p, discovered, focused }: { p: Placement; discovered: boolean; focused: boolean }) {
+  const meta = EXHIBIT_BY_ID[p.id];
+  const content = useContent();
+  const t = useT();
+  const lang = useLang();
+  const Model = MODELS[p.model];
+  const float = useRef<THREE.Group>(null);
+  const halo = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  const fictional = meta.kind === 'fictional';
+  const accent = fictional ? '#3fb8ff' : '#d9a441';
+  const theme = THEMES[p.wing];
+  const tex = labelTexture(p.id + lang, content.exhibits[p.id].title, meta.year, fictional ? t.fictional : t.historical, fictional, lang === 'ar');
+  const phase = useMemo(() => (p.x * 13.1 + p.z * 7.7) % 6.28, [p.x, p.z]);
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime;
+    if (float.current) float.current.position.y = 2.15 + Math.sin(time * 0.9 + phase) * 0.08 * m;
+    if (halo.current) {
+      const s = focused ? 1.35 + Math.sin(time * 4) * 0.05 : 1.2;
+      halo.current.scale.setScalar(s);
+    }
+  });
+  const data: InteractData = { kind: 'exhibit', id: p.id };
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={p.rotY}>
+      <mesh geometry={G.cylinder(32)} material={mat.obsidian()} position-y={0.45} scale={[0.85, 0.9, 0.85]} />
+      <mesh geometry={G.cylinder(32)} material={mat.darkMetal()} position-y={0.94} scale={[0.95, 0.08, 0.95]} />
+      <mesh geometry={G.torus(0.025, 64)} material={discovered ? mat.goldGlow() : mat.glow(theme.trim, 1)} position-y={0.99} rotation-x={Math.PI / 2} scale={0.95} />
+      <mesh ref={halo} geometry={G.torus(0.015, 64)} material={focused ? mat.glow('#ffffff', 1.6) : discovered ? mat.goldGlow() : mat.translucent(theme.trim, 0.5)} position-y={0.03} rotation-x={Math.PI / 2} />
+      <mesh geometry={G.cylinder(24)} material={mat.translucent(accent, discovered ? 0.1 : 0.05)} position-y={2.05} scale={[0.95, 2.2, 0.95]} />
+      <group ref={float} scale={1.2}>
+        <Model />
+      </group>
+      <group position={[0, 0.62, 0.98]} rotation-x={-0.5}>
+        <mesh geometry={G.box()} material={mat.darkMetal()} scale={[1.08, 0.42, 0.04]} />
+        <mesh geometry={G.plane()} position-z={0.022} scale={[1.02, 0.38, 1]}>
+          <meshBasicMaterial map={tex} toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={1.6} scale={[1.2, 3.2, 1.2]} userData={data} name="interact" />
+    </group>
+  );
+});
+
+function QuizTerminal({ wing, solved, focused }: { wing: WingId; solved: boolean; focused: boolean }) {
+  const p = QUIZ_POINTS[wing];
+  const theme = THEMES[wing];
+  const rings = useRef<THREE.Group>(null);
+  const m = useMotion();
+  useFrame((_, dt) => {
+    if (!rings.current) return;
+    rings.current.children.forEach((c, i) => {
+      c.rotation.x += dt * (0.3 + i * 0.2) * m;
+      c.rotation.y += dt * (0.2 + i * 0.1) * m;
+    });
+  });
+  const data: InteractData = { kind: 'quiz', wing };
+  return (
+    <group position={[p.x, 0, p.z]}>
+      <mesh geometry={G.cylinder(6)} material={mat.obsidian()} position-y={0.2} scale={[1, 0.4, 1]} />
+      <mesh geometry={G.octa()} material={mat.darkMetal()} position-y={1.4} scale={[0.35, 1.1, 0.35]} />
+      <mesh geometry={G.octa()} material={mat.translucent(theme.trim, 0.35)} position-y={1.4} scale={[0.42, 1.25, 0.42]} />
+      <group ref={rings} position-y={2.8}>
+        {[0.55, 0.75, 0.95].map((s, i) => (
+          <mesh key={s} geometry={G.torus(0.02, 64)} material={solved ? mat.goldGlow() : focused && i === 0 ? mat.glow('#ffffff', 1.5) : mat.glow(theme.trim, 1.2)} scale={s} />
+        ))}
+        <mesh geometry={G.ico(1)} material={solved ? mat.goldGlow() : mat.glow(theme.trim, 1.4)} scale={0.18} />
+      </group>
+      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={1.6} scale={[1.1, 3.4, 1.1]} userData={data} name="interact" />
+    </group>
+  );
+}
+
+function Beacon({ x, z }: { x: number; z: number }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    if (ref.current) (ref.current.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.08 * Math.sin(clock.elapsedTime * 3 * m);
+  });
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ color: '#f3cf7a', transparent: true, opacity: 0.15, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), []);
+  return <mesh ref={ref} geometry={G.cylinder(24)} material={material} position={[x, 6, z]} scale={[0.6, 12, 0.6]} />;
+}
+
+function CentralPortal({ unlocked, focused }: { unlocked: boolean; focused: boolean }) {
+  const quality = useGame((s) => s.settings.quality);
+  const data: InteractData = { kind: 'portal' };
+  return (
+    <group position={[PORTAL.x, 0, PORTAL.z]}>
+      <group position-y={3.6}>
+        <Portal radius={2.6} open={unlocked ? 1 : focused ? 0.25 : 0} particles={quality === 'low' ? 200 : quality === 'medium' ? 500 : 900} />
+      </group>
+      <pointLight position={[0, 3.6, 0]} color={unlocked ? '#ffd38a' : '#5fb0ff'} intensity={unlocked ? 40 : 18} distance={16} decay={1.5} />
+      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={3} scale={[3.3, 6, 3.3]} userData={data} name="interact" />
+    </group>
+  );
+}
+
+export function Exhibits() {
+  const discovered = useGame((s) => s.progress.discovered);
+  const solved = useGame((s) => s.progress.solved);
+  const progress = useGame((s) => s.progress);
+  const focus = useGame((s) => s.focus);
+  const tour = useGame((s) => s.tour);
+  const unlocked = isPortalUnlocked(progress);
+  const stop = tour ? nextTourStop(progress) : null;
+  const target = stop ? PLACEMENTS.find((p) => p.id === stop.id) : null;
+  return (
+    <group>
+      {PLACEMENTS.map((p) => (
+        <Stand key={p.id} p={p} discovered={discovered.includes(p.id)} focused={focus?.kind === 'exhibit' && focus.id === p.id} />
+      ))}
+      {(Object.keys(QUIZ_POINTS) as WingId[]).map((w) => (
+        <QuizTerminal key={w} wing={w} solved={solved.includes(w)} focused={focus?.kind === 'quiz' && focus.wing === w} />
+      ))}
+      <CentralPortal unlocked={unlocked} focused={focus?.kind === 'portal'} />
+      {target && <Beacon x={target.x} z={target.z} />}
+      {tour && unlocked && !progress.endingSeen && <Beacon x={0} z={0} />}
+    </group>
+  );
+}

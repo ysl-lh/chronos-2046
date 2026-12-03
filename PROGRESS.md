@@ -1,11 +1,13 @@
 # PROGRESS
 
 ## Completed
-- Phase 0: project scaffolded; tooling verified (Node 18.19, gh as `ysl-lh`, Vercel CLI authenticated).
-- Content: 20 exhibits defined, English content written, sources checked (DOI/IRENA links return 403 to bots but are valid).
+- Phases 0–4 implemented; most of phase 5/6 done (see TASKS.md).
+- Verified in headless Chromium (SwiftShader): intro, lobby, all four wings, exhibit focus + panel, memory unlock; no console errors.
+- `npm run typecheck`, `npm run lint`, `npm test` (22 tests), `npm run build` all pass.
 
 ## Known issues
-- None yet.
+- `three` chunk is ~690 kB (176 kB gzip); acceptable, lazy-split from the intro.
+- Headless Playwright's synthetic mouse movement under pointer lock can tilt the camera; tests teleport via `?e2e` hooks.
 
 ## Next steps
-- Phase 1 landing experience.
+- Playwright e2e suite, mobile screenshots, Vercel deployment.
