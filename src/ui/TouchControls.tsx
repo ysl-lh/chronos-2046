@@ -4,6 +4,14 @@ import { interact, openPanelFromGame } from '../player/actions';
 import { useT } from '../i18n';
 import { useGame } from '../store/useGame';
 
+function capture(e: React.PointerEvent<HTMLElement>) {
+  try {
+    e.currentTarget.setPointerCapture(e.pointerId);
+  } catch {
+    return;
+  }
+}
+
 export function TouchControls() {
   const t = useT();
   const focus = useGame((s) => s.focus);
@@ -17,7 +25,7 @@ export function TouchControls() {
       <div
         className="pointer-events-auto absolute bottom-0 left-0 h-1/2 w-1/2 touch-none"
         onPointerDown={(e) => {
-          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          capture(e);
           origin.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
           setStick({ x: 0, y: 0 });
         }}
@@ -56,7 +64,7 @@ export function TouchControls() {
       <div
         className="pointer-events-auto absolute right-0 top-0 h-full w-1/2 touch-none"
         onPointerDown={(e) => {
-          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          capture(e);
           look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
         }}
         onPointerMove={(e) => {

@@ -7,8 +7,10 @@ export function registerLockTarget(el: HTMLElement | null) {
   target = el;
 }
 
+const lockDisabled = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('nolock');
+
 export function lockAvailable() {
-  return !isTouchDevice() && !!target && 'requestPointerLock' in target;
+  return !lockDisabled() && !isTouchDevice() && !!target && 'requestPointerLock' in target;
 }
 
 export function requestLock() {

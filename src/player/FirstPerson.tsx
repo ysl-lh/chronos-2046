@@ -109,11 +109,11 @@ export function FirstPerson() {
   }, [camera, gl]);
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+    const dt = Math.min(rawDt, 0.1);
     const s = useGame.getState();
 
     if (s.travelling) {
-      travel.current += dt / (s.settings.reducedMotion ? 0.6 : 2.6);
+      travel.current += Math.min(rawDt, 0.5) / (s.settings.reducedMotion ? 0.6 : 2.6);
       const t = Math.min(1, travel.current);
       const e = t * t * (3 - 2 * t);
       const dx = PORTAL.x - player.x;
