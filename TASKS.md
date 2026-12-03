@@ -30,7 +30,8 @@ Legend: [x] done · [~] in progress · [ ] todo
 ## Phase 5 — Polish
 - [x] Procedural environment map (RoomEnvironment/PMREM) for metal reflections
 - [x] Absolute-radius rings and arches, intro two-column layout
-- [ ] Mobile layout review
+- [x] Mobile layout review (HUD, intro, touch controls)
+- [x] Arabic typography (no letter-spacing, Noto Kufi Arabic)
 
 ## Phase 6 — Accessibility & performance
 - [x] Accessible HTML museum (same content, recover memories, quizzes, timeline, settings)
@@ -41,7 +42,8 @@ Legend: [x] done · [~] in progress · [ ] todo
 
 ## Phase 7 — Tests
 - [x] Unit tests (progress, collision + reachability, content integrity) — 22 passing
-- [ ] Playwright e2e suite
+- [x] Playwright e2e suite — 12 passing (desktop + mobile), locally and against production
 
 ## Phase 8 — Deployment
-- [ ] Vercel project `chronos-2046` linked to GitHub, preview + production verified
+- [x] Vercel project `chronos-2046` linked to GitHub (production branch `main`), preview + production verified
+- [x] Production: https://chronos-2046.vercel.app

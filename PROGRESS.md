@@ -1,13 +1,16 @@
 # PROGRESS
 
-## Completed
-- Phases 0–4 implemented; most of phase 5/6 done (see TASKS.md).
-- Verified in headless Chromium (SwiftShader): intro, lobby, all four wings, exhibit focus + panel, memory unlock; no console errors.
-- `npm run typecheck`, `npm run lint`, `npm test` (22 tests), `npm run build` all pass.
+## Completed (2026-12-03)
+- All phases 0–8 done. Production: https://chronos-2046.vercel.app · repo: https://github.com/ysl-lh/chronos-2046 (private).
+- Checks: typecheck ✔, lint ✔, Vitest 22/22 ✔, build ✔, Playwright 12/12 ✔ locally and against production.
+- Visuals reviewed with headless Chromium screenshots (desktop + Pixel 7): intro, lobby, 4 wings, exhibit panel, mobile HUD, accessible mode, Arabic ending.
 
-## Known issues
-- `three` chunk is ~690 kB (176 kB gzip); acceptable, lazy-split from the intro.
-- Headless Playwright's synthetic mouse movement under pointer lock can tilt the camera; tests teleport via `?e2e` hooks.
+## Known issues / limitations
+- `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.
+- No real-GPU benchmark was run (headless SwiftShader only); "Low" quality lowers DPR, disables AA and particles.
+- Pointer lock is tested only through the drag-to-look fallback (`?nolock`) in headless e2e.
+- Fonts come from Google Fonts; offline, the system fallbacks are used.
+- Vercel preview deployments require Vercel authentication (default protection); production is public.
 
-## Next steps
-- Playwright e2e suite, mobile screenshots, Vercel deployment.
+## Next steps (optional)
+- Ambient audio per wing, light bloom post-processing on "High" quality.
