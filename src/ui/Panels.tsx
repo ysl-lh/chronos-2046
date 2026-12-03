@@ -9,6 +9,7 @@ import { player } from '../player/playerState';
 import { releaseLock, requestLock } from '../player/pointerLock';
 import { useMedia } from '../hooks/useMedia';
 import { SahelSim } from './SahelSim';
+import { useStoryText } from '../story/text';
 import { MapPanel } from './MapPanel';
 import { Onboarding } from './Onboarding';
 import { anchorsOf, stability } from '../store/memory';
@@ -416,6 +417,7 @@ function QuizPanel() {
 
 export function SettingsForm() {
   const t = useT();
+  const st = useStoryText();
   const s = useGame((st) => st.settings);
   const update = useGame((st) => st.updateSettings);
   const openPanel = useGame((st) => st.openPanel);
@@ -447,6 +449,7 @@ export function SettingsForm() {
         {t.volume}
         <input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="w-40 accent-[#d9a441]" disabled={!s.sound} />
       </label>
+      <Toggle id="set-voice" label={st.ui.voiceSetting} value={s.voice} onChange={(voice) => update({ voice })} />
       <Toggle id="set-fps" label={t.fpsControls} value={s.fps} onChange={(fps) => update({ fps })} />
       <Toggle id="set-hints" label={t.hints} value={s.hints} onChange={(hints) => update({ hints })} />
       <Toggle id="set-fade" label={t.memoryFade} value={s.memoryFade} onChange={(memoryFade) => update({ memoryFade })} />

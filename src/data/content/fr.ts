@@ -2,10 +2,10 @@ import type { ContentPack } from '../types';
 
 export const fr: ContentPack = {
   intro: [
-    'Nous sommes en 2026. Une nuit de code comme les autres. Puis l’écran s’ouvre comme un œil.',
-    'Une intelligence inconnue vous entraîne à travers le temps — vingt ans plus loin, en 2046.',
-    'Vous vous réveillez au Musée de l’Humanité : quarante ans de découvertes, sculptés dans la lumière.',
-    'Mais le voyage du retour déchire vos souvenirs. Retrouvez-les avant qu’ils ne s’effacent.',
+    'Nouakchott, 2026. Une nuit comme les autres. Puis une IA inconnue s’allume sur l’écran d’un enfant.',
+    'Une question, et le voilà projeté vingt ans plus loin, en 2046, où l’attend NOVA, un petit robot.',
+    'Au retour, les souvenirs du futur s’effacent, et NOVA avec eux.',
+    'Pour sauver NOVA, il faut remonter jusqu’en 2006 et retrouver les vraies inventions de l’humanité.',
   ],
   ending: {
     title: 'Mémoire retrouvée',

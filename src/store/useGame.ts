@@ -4,7 +4,7 @@ import type { Lang, WingId } from '../data/types';
 import { sanitizePledge } from './memory';
 import { discover, emptyProgress, sanitizeProgress, solve, type Progress } from './progress';
 
-export type Screen = 'intro' | 'museum' | 'accessible' | 'ending';
+export type Screen = 'intro' | 'story' | 'museum' | 'accessible' | 'ending';
 export type Panel = 'exhibit' | 'journal' | 'timeline' | 'challenges' | 'quiz' | 'settings' | 'help' | 'pause' | 'reset' | 'map' | 'onboarding' | null;
 export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export type EffectiveQuality = Exclude<Quality, 'auto'>;
@@ -21,6 +21,7 @@ export interface Settings {
   minimap: boolean;
   fps: boolean;
   memoryFade: boolean;
+  voice: boolean;
 }
 
 export type Focus = { kind: 'exhibit'; id: string } | { kind: 'quiz'; wing: WingId } | { kind: 'portal' } | null;
@@ -68,6 +69,7 @@ interface GameState {
   finishEnding: () => void;
   resetProgress: () => void;
   setPledge: (text: string) => void;
+  setStoryStep: (n: number) => void;
   updateSettings: (s: Partial<Settings>) => void;
   setFocus: (f: Focus) => void;
   setHover: (f: Focus) => void;
@@ -114,6 +116,7 @@ export const defaultSettings = (): Settings => ({
   minimap: true,
   fps: false,
   memoryFade: true,
+  voice: true,
 });
 
 export const useGame = create<GameState>()(
@@ -167,6 +170,7 @@ export const useGame = create<GameState>()(
       finishEnding: () => set((s) => ({ progress: { ...s.progress, endingSeen: true } })),
       resetProgress: () => set({ progress: emptyProgress(), pledge: '', tour: false, tourStep: 0, toast: null, navIndex: -1 }),
       setPledge: (text) => set({ pledge: sanitizePledge(text) }),
+      setStoryStep: (story) => set((s) => (s.progress.story === story ? {} : { progress: { ...s.progress, story: Math.max(0, story) } })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       setFocus: (focus) => {
         const f = get().focus;

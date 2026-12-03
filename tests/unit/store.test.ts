@@ -24,6 +24,17 @@ describe('jury mode', () => {
     expect(useGame.getState().progress.discovered).toEqual(['crispr']);
   });
 
+  it('never alters the saved adventure step', () => {
+    useGame.getState().setStoryStep(5);
+    useGame.getState().enterJury();
+    expect(useGame.getState().progress.story).toBe(0);
+    useGame.getState().setStoryStep(12);
+    const saved = JSON.parse(localStorage.getItem('chronos-2046') ?? '{}');
+    expect(saved.state.progress.story).toBe(5);
+    useGame.getState().exitJury();
+    expect(useGame.getState().progress.story).toBe(5);
+  });
+
   it('never alters the saved pledge', () => {
     useGame.getState().setPledge('Une école du code dans chaque village');
     useGame.getState().enterJury();

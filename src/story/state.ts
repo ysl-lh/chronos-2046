@@ -1,0 +1,27 @@
+import { LEADS_TO } from '../data/exhibits';
+import type { Emotion } from '../nova/emotion';
+import { clampStep, FUTURE_EXHIBITS, PAST_EXHIBITS, STORY } from './script';
+
+const MEET = STORY.findIndex((b) => b.id === 'meet');
+const FLOOR = 0.12;
+
+export const restoration = (discovered: readonly string[]) => PAST_EXHIBITS.filter((id) => discovered.includes(id)).length / PAST_EXHIBITS.length;
+
+export const remembers = (id: string) => (LEADS_TO[id] ?? []).filter((f) => FUTURE_EXHIBITS.includes(f));
+
+export interface NovaState {
+  visible: boolean;
+  restore: number;
+  emotion: Emotion;
+}
+
+export function novaState(step: number, discovered: readonly string[]): NovaState {
+  const i = clampStep(step);
+  const beat = STORY[i];
+  const r = restoration(discovered);
+  const damaged = FLOOR + (1 - FLOOR) * r;
+  const restore = beat.era === 'future' || i <= MEET + FUTURE_EXHIBITS.length + 1 ? 1 : damaged;
+  const found = beat.exhibit ? discovered.includes(beat.exhibit) : false;
+  const emotion: Emotion = beat.mood ?? (beat.discover ? (found ? 'joy' : r < 0.4 ? 'worried' : 'curious') : restore < 0.5 ? 'fading' : 'calm');
+  return { visible: i >= MEET && beat.special !== 'finale', restore, emotion };
+}

@@ -2,10 +2,10 @@ import type { ContentPack } from '../types';
 
 export const en: ContentPack = {
   intro: [
-    'The year is 2026. A routine night of code. Then the screen opens like an eye.',
-    'An unknown intelligence pulls you through time — twenty years forward, to 2046.',
-    'You wake inside the Museum of Humanity: forty years of discovery, carved in light.',
-    'But the return journey is tearing your memories apart. Recover them before they fade.',
+    'Nouakchott, 2026. An ordinary night. Then an unknown AI lights up on a child’s screen.',
+    'One question, and the child is thrown twenty years ahead, to 2046, where NOVA, a small robot, is waiting.',
+    'On the way back, memories of the future fade, and NOVA fades with them.',
+    'To save NOVA, travel back to 2006 and find humanity’s real inventions.',
   ],
   ending: {
     title: 'Memory restored',

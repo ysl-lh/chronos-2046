@@ -15,6 +15,12 @@
 - Fixed a pre-existing bug: returning to the museum after the ending showed the « graphics interrupted » overlay (the old canvas's forced context loss set `contextLost`).
 - Checks: typecheck ✔, lint ✔, Vitest 37/37 ✔, build ✔. Playwright 20 tests: all pass; in a full headless SwiftShader run 5 flight-heavy tests can hit the 60 s timeout and pass when re-run alone.
 
+## Phase V2 (2026-12-03) — « The Forgotten Future » (branch `v2-forgotten-future`)
+- New default experience: a narrated adventure (child from Nouakchott, NOVA, 2046 → 2006) ending in the V1 museum, which stays directly accessible.
+- Story, emotions and 3D rendering are separated (`src/story`, `src/nova`); NOVA is a procedural placeholder until the GLB is delivered (`docs/NOVA_GLB.md`).
+- Checks: typecheck ✔, lint ✔, Vitest 48/48 ✔, build ✔, Playwright `story.spec.ts` 2/2 ✔ (desktop).
+- Bundle: startup chunk +12 kB gzip (story text and UI); GLB loader isolated in a lazy chunk never fetched while `NOVA_GLB_URL` is null.
+
 ## Known issues / limitations
 - `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.
 - No real-GPU benchmark (headless SwiftShader only); Auto quality uses `PerformanceMonitor` plus a device heuristic.

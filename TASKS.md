@@ -71,3 +71,15 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [ ] « Collection insolite » (citizen science, happy accidents — Foldit, Galaxy Zoo…) with verified sources
 - [ ] Real exhibits 2022–2026 (e.g. NIF ignition, DART, R21 malaria vaccine) — needs new models and wing slots
 
+## Phase V2 — « The Forgotten Future » (branch `v2-forgotten-future`)
+- [x] Story engine driven by data (`src/story/script.ts`, 19 beats): Nouakchott 2026 → 2046 → 2026 → 2006 → 2026, chronological origins
+- [x] NOVA restored by real discoveries (`src/story/state.ts`, unit-tested), no timer; each discovery is added to the museum progress
+- [x] Interactive questions (answers reuse the sourced exhibit texts), fiction/real/story labels on every screen
+- [x] Speech synthesis with subtitles (`src/audio/voice.ts`), voice setting, text-only fallback
+- [x] Time-warp transitions, one canvas with per-era atmosphere, works without WebGL
+- [x] NOVA split into emotion model / placeholder renderer / GLB-ready renderer (`src/nova`, `docs/NOVA_GLB.md`)
+- [x] Story text FR / EN / AR with parity test; e2e `story.spec.ts`
+- [ ] Final NOVA GLB from Blender (decision needed: CLAUDE.md forbids external 3D models)
+- [ ] Jury panel steps and `docs/JURY.md` for the adventure
+- [ ] Museum: replace the fading-memory timer by NOVA's memory; ghost pedestals for undiscovered exhibits
+- [ ] Native-speaker review of the Arabic story text

@@ -1,29 +1,12 @@
 import { useEffect, useState } from 'react';
 import { EXHIBITS } from '../data/exhibits';
+import { useCountdown } from '../hooks/useCountdown';
 import { fmt, useContent, useT } from '../i18n';
 import { player } from '../player/playerState';
 import { useGame } from '../store/useGame';
 import { SPAWN } from '../world/layout';
 import { LangSwitch } from './common';
 import { PledgeForm } from './Pledge';
-
-function useCountdown(from: number, to: number, ms: number, instant: boolean) {
-  const [year, setYear] = useState(instant ? to : from);
-  useEffect(() => {
-    if (instant) return;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const u = Math.min(1, (now - start) / ms);
-      const e = 1 - Math.pow(1 - u, 3);
-      setYear(Math.round(from + (to - from) * e));
-      if (u < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [from, to, ms, instant]);
-  return year;
-}
 
 export function Ending() {
   const t = useT();

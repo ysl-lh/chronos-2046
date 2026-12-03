@@ -5,9 +5,10 @@ export interface Progress {
   discovered: string[];
   solved: WingId[];
   endingSeen: boolean;
+  story: number;
 }
 
-export const emptyProgress = (): Progress => ({ discovered: [], solved: [], endingSeen: false });
+export const emptyProgress = (): Progress => ({ discovered: [], solved: [], endingSeen: false, story: 0 });
 
 export function discover(p: Progress, id: string): { progress: Progress; isNew: boolean } {
   if (!EXHIBIT_BY_ID[id] || p.discovered.includes(id)) return { progress: p, isNew: false };
@@ -53,5 +54,6 @@ export function sanitizeProgress(raw: unknown): Progress {
   if (Array.isArray(r.discovered)) p.discovered = [...new Set(r.discovered.filter((id) => typeof id === 'string' && EXHIBIT_BY_ID[id]))];
   if (Array.isArray(r.solved)) p.solved = [...new Set(r.solved.filter((w): w is WingId => WINGS.includes(w as WingId)))];
   p.endingSeen = r.endingSeen === true;
+  if (typeof r.story === 'number' && Number.isInteger(r.story) && r.story > 0) p.story = Math.min(r.story, 99);
   return p;
 }
