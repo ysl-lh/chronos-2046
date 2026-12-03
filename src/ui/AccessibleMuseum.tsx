@@ -1,10 +1,11 @@
 import { sfx, unlockAudio } from '../audio/engine';
-import { EXHIBITS, REQUIRED_MEMORIES, WINGS } from '../data/exhibits';
+import { EXHIBITS, EXHIBIT_BY_ID, REQUIRED_MEMORIES, WINGS, ephemeralExhibit } from '../data/exhibits';
 import { fmt, useContent, useT } from '../i18n';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame } from '../store/useGame';
 import { KindBadge, LangSwitch } from './common';
 import { ExhibitBody, QuizBody, SettingsForm, TimelineView, WING_COLORS } from './Panels';
+import { PledgeForm } from './Pledge';
 
 export function AccessibleMuseum() {
   const t = useT();
@@ -14,6 +15,7 @@ export function AccessibleMuseum() {
   const setScreen = useGame((s) => s.setScreen);
   const webgl = useGame((s) => s.webgl);
   const unlocked = isPortalUnlocked(progress);
+  const ephemeral = ephemeralExhibit(new Date());
   return (
     <div className="h-full overflow-y-auto bg-obsidian" data-testid="accessible-museum">
       <a href="#content" className="sr-only-focusable fixed start-4 top-4 z-50 bg-gold px-3 py-2 text-obsidian">
@@ -95,6 +97,27 @@ export function AccessibleMuseum() {
             </div>
           )}
           {!unlocked && <p className="mt-2 text-sm text-white/50">{fmt(t.portalLocked, { n: REQUIRED_MEMORIES - progress.discovered.length })}</p>}
+        </section>
+
+        <section aria-labelledby="ephemeral-h" className="border border-white/10 p-5" data-testid="a11y-ephemeral">
+          <h2 id="ephemeral-h" className="font-display text-2xl text-gold-light">
+            {t.ephemeralTitle}
+          </h2>
+          <p className="mt-2">
+            <a href={`#ex-${ephemeral}`} className="text-lg text-white underline underline-offset-4">
+              <span className="me-2 font-mono text-gold/80">{EXHIBIT_BY_ID[ephemeral].year}</span>
+              {content.exhibits[ephemeral].title}
+            </a>
+          </p>
+          <p className="mt-1 text-sm text-white/60">{content.exhibits[ephemeral].subtitle}</p>
+        </section>
+
+        <section aria-labelledby="edition-h">
+          <h2 id="edition-h" className="mb-1 font-display text-2xl text-gold-light">
+            {t.editionTitle}
+          </h2>
+          <p className="mb-4 text-white/70">{t.editionSub}</p>
+          <PledgeForm />
         </section>
 
         {WINGS.map((w) => (

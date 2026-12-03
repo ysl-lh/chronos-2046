@@ -73,7 +73,7 @@ export const en: ContentPack = {
     },
     liion: {
       title: 'The Lithium-ion Battery',
-      subtitle: 'Storing the energy of a rechargeable world',
+      subtitle: 'Nobel Prize 2019 — an invention on sale since 1991',
       problem: 'Without light, rechargeable energy storage, electricity had to be used at the moment it was produced — and portable devices stayed heavy.',
       achievement: 'The work of John Goodenough, Stanley Whittingham and Akira Yoshino led to the lithium-ion battery, commercialised in 1991 and honoured with the 2019 Nobel Prize in Chemistry.',
       impact: 'Lithium-ion cells power phones, laptops and electric vehicles, and increasingly store solar and wind energy for use after sunset.',

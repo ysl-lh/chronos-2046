@@ -5,6 +5,7 @@ import { player } from '../player/playerState';
 import { useGame } from '../store/useGame';
 import { SPAWN } from '../world/layout';
 import { LangSwitch } from './common';
+import { PledgeForm } from './Pledge';
 
 function useCountdown(from: number, to: number, ms: number, instant: boolean) {
   const [year, setYear] = useState(instant ? to : from);
@@ -84,6 +85,9 @@ export function Ending() {
               <p className="text-sm text-white/70">{t.endingNothing}</p>
             )}
             <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-white/60">{fmt(t.endingStats, { n: progress.discovered.length, total: EXHIBITS.length, q: progress.solved.length })}</p>
+            <div className="mt-6">
+              <PledgeForm />
+            </div>
           </section>
         )}
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

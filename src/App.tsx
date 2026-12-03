@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { STRINGS } from './i18n/strings';
 import { loadArabic } from './fonts';
 import { player } from './player/playerState';
+import { timeField } from './store/memory';
 import { isPortalUnlocked } from './store/progress';
 import { loadMuseum, startLoading, useLoader } from './scenes/loader';
 import { useGame } from './store/useGame';
@@ -57,7 +58,7 @@ export default function App() {
     useGame.getState().setWebgl(ok);
     startLoading(ok);
     const params = new URLSearchParams(window.location.search);
-    if (params.has('e2e')) window.__chronos = { game: useGame, player, loader: useLoader, isPortalUnlocked };
+    if (params.has('e2e')) window.__chronos = { game: useGame, player, loader: useLoader, isPortalUnlocked, timeField };
     if (params.has('jury')) useGame.getState().enterJury();
   }, []);
 

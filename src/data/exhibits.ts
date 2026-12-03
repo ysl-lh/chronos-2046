@@ -167,7 +167,12 @@ export const NAV_ORDER: string[] = WINGS.flatMap((w) => EXHIBITS.filter((e) => e
 
 export const QUIZ_EXHIBIT: Record<WingId, string> = { health: 'crispr', energy: 'greenwall', technology: 'transformer', space: 'ingenuity' };
 
-export const LEADS_TO: Record<string, string[]> = EXHIBITS.reduce<Record<string, string[]>>((acc, e) => {
+export function ephemeralExhibit(date: Date): string {
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+  return EXHIBITS[((day % EXHIBITS.length) + EXHIBITS.length) % EXHIBITS.length].id;
+}
+
+export const LEADS_TO:Record<string, string[]> = EXHIBITS.reduce<Record<string, string[]>>((acc, e) => {
   for (const root of e.inspiredBy ?? []) (acc[root] ??= []).push(e.id);
   return acc;
 }, {});

@@ -1,6 +1,7 @@
 import { TOUR_STOPS, WINGS } from '../data/exhibits';
 import { useContent, useT } from '../i18n';
-import { approachExhibit, approachQuiz, crossPortal, goTourStep, goWing, openPanelFromGame } from '../player/actions';
+import { approachExhibit, approachQuiz, crossPortal, goTourStep, goWing, openPanelFromGame, showInMuseum } from '../player/actions';
+import { FADE_SECONDS, timeField } from '../store/memory';
 import { useGame } from '../store/useGame';
 import { useMedia } from '../hooks/useMedia';
 
@@ -46,20 +47,31 @@ export function JuryPanel() {
         <button className={`${btn} w-full`} onClick={() => approachExhibit('sahel')} data-testid="jury-fiction">
           4 · {t.juryFiction}
         </button>
+        <button
+          className={`${btn} w-full`}
+          onClick={() => {
+            update({ memoryFade: true });
+            timeField.advance(FADE_SECONDS);
+            showInMuseum('quantumnet');
+          }}
+          data-testid="jury-fade"
+        >
+          5 · {t.juryFade}
+        </button>
         <button className={`${btn} w-full`} onClick={() => openPanelFromGame('timeline')}>
-          5 · {t.juryTimeline}
+          6 · {t.juryTimeline}
         </button>
         <button className={`${btn} w-full`} onClick={() => approachQuiz('space')}>
-          6 · {t.juryQuiz}
+          7 · {t.juryQuiz}
         </button>
         <button className={`${btn} w-full`} onClick={() => goTourStep(0)}>
-          7 · {t.juryTour}
+          8 · {t.juryTour}
         </button>
         <button className={`${btn} w-full`} onClick={() => setScreen('accessible')}>
-          8 · {t.juryAccessible}
+          9 · {t.juryAccessible}
         </button>
         <button className={`${btn} w-full border-gold/50 text-gold-light`} onClick={finale} data-testid="jury-finale">
-          9 · {t.juryFinale}
+          10 · {t.juryFinale}
         </button>
         <button
           className={`${btn} w-full`}

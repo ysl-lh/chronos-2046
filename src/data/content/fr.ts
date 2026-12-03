@@ -73,7 +73,7 @@ export const fr: ContentPack = {
     },
     liion: {
       title: 'La batterie lithium-ion',
-      subtitle: 'Stocker l’énergie d’un monde rechargeable',
+      subtitle: 'Prix Nobel 2019 — une invention commercialisée dès 1991',
       problem: 'Faute de moyen léger et rechargeable de stocker l’énergie, il fallait consommer l’électricité à l’instant même où elle était produite — et les appareils portables restaient lourds.',
       achievement: 'Les travaux de John Goodenough, Stanley Whittingham et Akira Yoshino ont conduit à la batterie lithium-ion, commercialisée en 1991 et récompensée par le prix Nobel de chimie 2019.',
       impact: 'Les batteries lithium-ion alimentent téléphones, ordinateurs portables et véhicules électriques, et stockent de plus en plus d’énergie solaire et éolienne pour l’utiliser après la tombée de la nuit.',
