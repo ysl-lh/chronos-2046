@@ -20,10 +20,12 @@ Node 18 is the local runtime, which is why Vite 6 (not 7) is used.
 - `src/store` — Zustand store (`useGame`) persisted to localStorage; pure progress logic in `progress.ts` (unit tested).
 - `src/world` — museum layout (`layout.ts`: rooms, doors, wall boxes, exhibit placements), architecture meshes, procedural textures, materials.
 - `src/exhibits` — one procedural model per `ModelKey`, pedestal/label wrapper, interaction targets.
-- `src/player` — first-person controller, collision (`collision.ts`, unit tested), pointer lock, touch input, interaction raycast.
+- `src/player` — controller (drag-to-look, optional FPS), collision (`collision.ts`), click navigation (`navigation.ts`: BFS fly-to, unit tested), `actions.ts` (approach/tour/portal), pointer lock, touch input.
 - `src/shaders` — portal and hologram GLSL.
 - `src/scenes` — `IntroScene` (landing portal) and `MuseumScene` (lazy-loaded).
-- `src/ui` — HUD, minimap, panels (exhibit, journal, timeline, challenges, settings, pause), accessible HTML museum, ending.
+- `src/ui` — welcome (`Intro`), HUD + nav bar, tour card, map, onboarding, jury panel, Sahel simulator, panels, accessible HTML museum, ending.
+- `src/hooks`, `src/utils`, `src/fonts.ts` — media-query hook, distance-culling hook, self-hosted font loading.
+- Defaults: French; progress/settings in `localStorage`; jury mode (`?jury`) never persists its progress (see `useGame` `partialize`).
 - `src/audio` — Web Audio synthesized ambience and SFX (no audio files).
 - `tests/unit` (Vitest), `tests/e2e` (Playwright; uses `?e2e` hooks exposed on `window.__chronos`).
 

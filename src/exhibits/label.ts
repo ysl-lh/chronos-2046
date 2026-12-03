@@ -2,6 +2,11 @@ import * as THREE from 'three';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 
+export function clearLabelCache() {
+  cache.forEach((t) => t.dispose());
+  cache.clear();
+}
+
 export function labelTexture(key: string, title: string, year: number, kindLabel: string, fictional: boolean, rtl: boolean): THREE.CanvasTexture {
   const id = `${key}|${title}|${kindLabel}`;
   const hit = cache.get(id);

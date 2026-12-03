@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { STRINGS } from './i18n/strings';
+import { loadArabic } from './fonts';
 import { player } from './player/playerState';
 import { isPortalUnlocked } from './store/progress';
 import { loadMuseum, startLoading, useLoader } from './scenes/loader';
@@ -64,6 +65,7 @@ export default function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = `CHRONOS 2046 — ${STRINGS[lang].subtitle}`;
+    if (lang === 'ar') void loadArabic();
   }, [lang]);
 
   useEffect(() => {

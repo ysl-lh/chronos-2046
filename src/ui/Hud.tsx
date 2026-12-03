@@ -22,7 +22,8 @@ function FocusPrompt() {
   const f = hover ?? focus;
   if (!f) return null;
   let title = '';
-  let action = hover ? (touch ? t.approachTouch : t.approach) : touch ? t.tap : t.pressE;
+  const fps = useGame.getState().settings.fps;
+  let action = hover || !fps ? (touch ? t.approachTouch : t.approach) : touch ? t.tap : t.pressE;
   let sub = '';
   if (f.kind === 'exhibit') {
     const meta = EXHIBIT_BY_ID[f.id];
@@ -33,7 +34,7 @@ function FocusPrompt() {
     sub = content.wings[f.wing].name;
   } else {
     title = t.mapPortal;
-    action = isPortalUnlocked(progress) ? (hover ? t.approach : t.portalOpen) : fmt(t.portalLocked, { n: memoriesMissing(progress) });
+    action = isPortalUnlocked(progress) ? (hover || !fps ? t.approach : t.portalOpen) : fmt(t.portalLocked, { n: memoriesMissing(progress) });
   }
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-28 z-20 text-center anim-fade-up sm:bottom-24" data-testid="focus-prompt">

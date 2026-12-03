@@ -6,7 +6,7 @@ import { signTexture } from '../exhibits/label';
 import { useMotion } from '../exhibits/models';
 import { useContent, useLang } from '../i18n';
 import { goToPoint } from '../player/actions';
-import { useQuality, type EffectiveQuality } from '../store/useGame';
+import { useGame, useQuality, type EffectiveQuality } from '../store/useGame';
 import { useCull } from '../utils/cull';
 import { holoFragment, holoVertex } from '../shaders/portal';
 import { DOOR_WIDTH, LOBBY_COLUMNS, LOBBY_HALF, ROOMS, WALLS, WING_DIRS, wingFrame, type Room } from './layout';
@@ -175,6 +175,7 @@ function LobbyArchitecture({ quality }: { quality: EffectiveQuality }) {
 function EntranceArches() {
   const content = useContent();
   const lang = useLang();
+  useGame((st) => st.fontsRev);
   return (
     <>
       {(Object.keys(WING_DIRS) as WingId[]).map((wing) => {

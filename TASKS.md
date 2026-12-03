@@ -47,3 +47,15 @@ Legend: [x] done · [~] in progress · [ ] todo
 ## Phase 8 — Deployment
 - [x] Vercel project `chronos-2046` linked to GitHub (production branch `main`), preview + production verified
 - [x] Production: https://chronos-2046.vercel.app
+
+## Phase B — Professional enhancement & UX upgrade
+- [x] Point-and-click navigation (grid BFS + LOS smoothing), no forced pointer lock, FPS controls optional
+- [x] Welcome screen with FR / AR / EN selector and three modes; skippable onboarding
+- [x] Guided tour (12 stops), nav bar, clickable map and minimap
+- [x] French default, translation review FR/AR, RTL fixes, 3D labels in the active language
+- [x] Exhibit panel redesign (key idea, go deeper, inspired by / leads to), SAHEL-AQUA simulator, quiz hints
+- [x] Jury demo mode (`?jury`) that never alters saved progress; `docs/JURY.md`
+- [x] Adaptive quality (Auto), distance culling, context-loss overlay, self-hosted fonts
+- [x] Responsive timeline (list on phones), new ending (2046 → 2026), contrast fixes
+- [x] Unit tests (navigation reachability, tour data, jury safety) and rewritten Playwright suites (desktop + mobile, FR/AR)
+- [ ] Real-GPU profiling on physical devices (not available in this environment)

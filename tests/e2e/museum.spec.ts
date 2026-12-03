@@ -142,12 +142,13 @@ test('journal, timeline, challenges and quiz hint', async ({ page }) => {
 test('portal opens after 12 memories and plays the ending', async ({ page }) => {
   await enterMuseum(page);
   await lookAt(page, { x: 0, z: 5 }, { x: 0, z: 0 });
+  await expect.poll(async () => (await state(page)).focus?.kind, { timeout: 10_000 }).toBe('portal');
   await page.keyboard.press('KeyE');
   expect((await state(page)).screen).toBe('museum');
   await page.evaluate((ids) => ids.forEach((id) => (window.__chronos as Chronos).game.getState().recover(id)), TWELVE);
   await expect(page.getByTestId('memory-counter')).toContainText('12');
   await lookAt(page, { x: 0, z: 5 }, { x: 0, z: 0 });
-  await page.waitForTimeout(300);
+  await expect.poll(async () => (await state(page)).focus?.kind, { timeout: 10_000 }).toBe('portal');
   await page.keyboard.press('KeyE');
   await expect(page.getByTestId('ending')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('ending-year')).toBeVisible();

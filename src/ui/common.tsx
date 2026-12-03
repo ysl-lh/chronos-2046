@@ -65,7 +65,7 @@ export function Modal({ title, label, children, onClose = closeAndResume, wide, 
         aria-modal="true"
         aria-labelledby="modal-title"
         data-testid={testId}
-        className={`hud-panel corner-frame flex max-h-[92vh] w-full flex-col ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}
+        className={`hud-panel corner-frame flex !bg-obsidian/95 max-h-[92vh] w-full flex-col ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}
       >
         <header className="flex items-start justify-between gap-4 border-b border-white/5 px-5 py-4 sm:px-7">
           <div>

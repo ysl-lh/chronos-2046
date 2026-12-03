@@ -59,6 +59,7 @@ const Stand = memo(function Stand({ p, discovered, focused }: { p: Placement; di
   const fictional = meta.kind === 'fictional';
   const accent = fictional ? '#3fb8ff' : '#d9a441';
   const theme = THEMES[p.wing];
+  useGame((st) => st.fontsRev);
   const tex = labelTexture(p.id + lang, content.exhibits[p.id].title, meta.year, fictional ? t.fictional : t.historical, fictional, lang === 'ar');
   const phase = useMemo(() => (p.x * 13.1 + p.z * 7.7) % 6.28, [p.x, p.z]);
   useFrame(({ clock }) => {

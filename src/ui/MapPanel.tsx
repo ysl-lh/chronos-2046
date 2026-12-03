@@ -1,5 +1,4 @@
 import { EXHIBITS, WINGS } from '../data/exhibits';
-import type { WingId } from '../data/types';
 import { useContent, useT } from '../i18n';
 import { approachExhibit, closeAllPanels, goLobby, goPortalView, goWing } from '../player/actions';
 import { player } from '../player/playerState';
@@ -8,7 +7,8 @@ import { useGame } from '../store/useGame';
 import { Icon, Modal } from './common';
 import { WING_COLORS } from './Panels';
 
-const SIZE = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
+const PAD = 7;
+const SIZE = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX + PAD * 2;
 
 function Hit({ x, z, label, run, children }: { x: number; z: number; label: string; run: () => void; children: React.ReactNode }) {
   return (
@@ -40,22 +40,21 @@ export function MapPanel() {
     closeAllPanels();
     fn();
   };
-  const wingCenter = (w: WingId) => {
-    const r = ROOMS.find((x) => x.id === w)!;
-    return { x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 };
-  };
   return (
     <Modal title={t.mapTitle} label={t.mapHint} wide testId="map-panel">
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div dir="ltr" className="contents"><svg viewBox={`${WORLD_BOUNDS.minX} ${WORLD_BOUNDS.minZ} ${SIZE} ${SIZE}`} className="mx-auto aspect-square w-full max-w-[520px] border border-white/10 bg-black/30" role="group" aria-label={t.mapTitle}>
+        <div dir="ltr" className="contents"><svg viewBox={`${WORLD_BOUNDS.minX - PAD} ${WORLD_BOUNDS.minZ - PAD} ${SIZE} ${SIZE}`} className="mx-auto aspect-square w-full max-w-[520px] border border-white/10 bg-black/30" role="group" aria-label={t.mapTitle}>
           {ROOMS.map((r) => {
             const c = r.wing ? WING_COLORS[r.wing] : '#d9a441';
             return <rect key={r.id} x={r.minX} y={r.minZ} width={r.maxX - r.minX} height={r.maxZ - r.minZ} fill={`${c}14`} stroke={`${c}99`} strokeWidth={0.3} />;
           })}
           {WINGS.map((w) => {
-            const c = wingCenter(w);
+            const r = ROOMS.find((x) => x.id === w)!;
+            const below = w === 'health';
+            const anchor = w === 'energy' ? 'start' : w === 'technology' ? 'end' : 'middle';
+            const x = w === 'energy' ? r.minX : w === 'technology' ? r.maxX : (r.minX + r.maxX) / 2;
             return (
-              <text key={w} x={c.x} y={c.z + (w === 'space' ? 10 : -10)} fill={WING_COLORS[w]} fontSize={2.8} textAnchor="middle" style={{ letterSpacing: 0 }} opacity={0.9}>
+              <text key={w} x={x} y={below ? r.maxZ + 3.6 : r.minZ - 1.4} fill={WING_COLORS[w]} fontSize={2.5} textAnchor={anchor} style={{ letterSpacing: 0 }}>
                 {content.wings[w].name}
               </text>
             );
