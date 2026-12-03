@@ -95,9 +95,10 @@ export default function MuseumScene() {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.15;
         const el = gl.domElement;
+        useGame.getState().setContextLost(false);
         el.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
-          useGame.getState().setContextLost(true);
+          if (el.isConnected) useGame.getState().setContextLost(true);
         });
         el.addEventListener('webglcontextrestored', () => useGame.getState().setContextLost(false));
       }}
