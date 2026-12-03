@@ -91,19 +91,19 @@ function Objective() {
   const text = o.kind === 'wing' ? fmt(t.objectives.wing, { wing: content.wings[o.wing].name }) : t.objectives[o.kind];
   const stop = tour ? nextTourStop(progress) : null;
   return (
-    <div className="max-w-xs" data-testid="objective">
+    <div className="max-w-[44vw] sm:max-w-xs" data-testid="objective">
       <p className="font-display text-sm tracking-[0.3em] text-gold-light">CHRONOS 2046</p>
       <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: wing ? WING_COLORS[wing] : 'rgba(255,255,255,0.5)' }}>
         {wing ? content.wings[wing].name : t.lobby}
       </p>
       {hints && (
-        <p className="mt-3 border-s-2 border-gold/60 ps-3 text-sm text-white/85">
+        <p className="mt-3 border-s-2 border-gold/60 ps-3 text-xs text-white/85 sm:text-sm">
           <span className="hud-label block">{t.objective}</span>
           {text}
         </p>
       )}
       {stop && (
-        <p className="mt-2 border-s-2 border-holo/60 ps-3 text-sm text-white/80" data-testid="tour-next">
+        <p className="mt-2 border-s-2 border-holo/60 ps-3 text-xs text-white/80 sm:text-sm" data-testid="tour-next">
           <span className="hud-label block text-holo-light/80">
             {t.tour} · {t.tourNext}
           </span>
@@ -161,7 +161,7 @@ export function Hud() {
       </div>
       <div className="absolute right-4 top-4 flex flex-col items-end gap-3 sm:right-6 sm:top-6">
         <MemoryCounter />
-        <nav className="pointer-events-auto flex gap-1" aria-label="HUD">
+        <nav className="pointer-events-auto grid grid-cols-3 gap-1 sm:flex" aria-label="HUD">
           {buttons.map((b) => (
             <button
               key={b.key}
@@ -178,7 +178,7 @@ export function Hud() {
         </nav>
       </div>
       {minimap && (
-        <div className={`absolute ${touch ? 'right-4 top-36' : 'bottom-4 left-4 sm:bottom-6 sm:left-6'}`}>
+        <div className={`absolute ${touch ? 'right-4 top-44' : 'bottom-4 left-4 sm:bottom-6 sm:left-6'}`}>
           <Minimap size={touch ? 110 : 170} />
         </div>
       )}

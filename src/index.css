@@ -60,3 +60,6 @@ html, body, #root {
 .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
   animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
 }
+
+[dir='rtl'] *, [dir='rtl'] *::before, [dir='rtl'] *::after { letter-spacing: normal !important; text-transform: none !important; }
+[dir='rtl'] .font-display, [dir='rtl'] .font-mono { font-family: 'Noto Kufi Arabic', Inter, sans-serif; font-style: normal; }

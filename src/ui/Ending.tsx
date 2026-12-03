@@ -27,7 +27,9 @@ export function Ending() {
   return (
     <main className="fixed inset-0 flex flex-col items-center justify-center overflow-hidden bg-obsidian px-6 text-center" data-testid="ending">
       <div aria-hidden="true" className="absolute inset-0 animate-[fade-up_3s_ease-out_both] bg-[radial-gradient(circle_at_center,rgba(243,207,122,0.35),rgba(63,184,255,0.08)_35%,transparent_65%)]" />
-      <div aria-hidden="true" className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gold/40" style={{ animation: 'pulse-ring 4s ease-out infinite' }} />
+      <div aria-hidden="true" className="absolute inset-0 grid place-items-center">
+        <div className="h-64 w-64 rounded-full border border-gold/40" style={{ animation: 'pulse-ring 4s ease-out infinite' }} />
+      </div>
       <div className="relative max-w-2xl">
         <p className="hud-label mb-3">2046 → 2026</p>
         <h1 className="anim-logo font-display text-4xl text-gold-light sm:text-6xl">{content.ending.title}</h1>

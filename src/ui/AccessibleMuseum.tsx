@@ -1,6 +1,6 @@
 import { sfx, unlockAudio } from '../audio/engine';
 import { EXHIBITS, REQUIRED_MEMORIES, WINGS } from '../data/exhibits';
-import { useContent, useT } from '../i18n';
+import { fmt, useContent, useT } from '../i18n';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame } from '../store/useGame';
 import { KindBadge } from './common';
@@ -93,7 +93,7 @@ export function AccessibleMuseum() {
               ))}
             </div>
           )}
-          {!unlocked && <p className="mt-2 text-sm text-white/50">{`${REQUIRED_MEMORIES - progress.discovered.length} → ${content.ending.title}`}</p>}
+          {!unlocked && <p className="mt-2 text-sm text-white/50">{fmt(t.portalLocked, { n: REQUIRED_MEMORIES - progress.discovered.length })}</p>}
         </section>
 
         {WINGS.map((w) => (

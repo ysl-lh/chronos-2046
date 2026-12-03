@@ -581,8 +581,10 @@ function Rocket() {
     const h = cycle < 0.8 ? (1 - cycle / 0.8) ** 2 * 0.5 : 0;
     if (body.current) body.current.position.y = h - 0.1;
     if (flame.current) {
-      flame.current.visible = cycle < 0.8;
-      flame.current.scale.set(0.06, 0.25 + Math.random() * 0.08 * m, 0.06);
+      flame.current.visible = h > 0.06;
+      const len = 0.22 + Math.random() * 0.08 * m;
+      flame.current.scale.set(0.05, len, 0.05);
+      flame.current.position.y = 0.15 - len / 2;
     }
   });
   return (
