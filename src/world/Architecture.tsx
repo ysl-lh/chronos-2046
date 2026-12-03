@@ -1,11 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { WingId } from '../data/types';
 import { signTexture } from '../exhibits/label';
 import { useMotion } from '../exhibits/models';
 import { useContent, useLang } from '../i18n';
-import { useGame, type Quality } from '../store/useGame';
+import { goToPoint } from '../player/actions';
+import { useQuality, type EffectiveQuality } from '../store/useGame';
+import { useCull } from '../utils/cull';
 import { holoFragment, holoVertex } from '../shaders/portal';
 import { DOOR_WIDTH, LOBBY_COLUMNS, LOBBY_HALF, ROOMS, WALLS, WING_DIRS, wingFrame, type Room } from './layout';
 import { G, mat } from './materials';
@@ -25,26 +27,48 @@ export const THEMES: Record<ThemeKey, { floor: Pattern; repeat: number; wall: st
 const themeOf = (r: Room): ThemeKey => (r.id === 'lobby' ? 'lobby' : r.wing ? r.wing : 'corridor');
 
 function Floors() {
-  return (
-    <>
-      {ROOMS.map((r) => {
+  const floors = useMemo(
+    () =>
+      ROOMS.map((r) => {
         const theme = THEMES[themeOf(r)];
         const w = r.maxX - r.minX;
         const d = r.maxZ - r.minZ;
         const tex = getTexture(theme.floor, 1).clone();
         tex.repeat.set((w / 26) * theme.repeat, (d / 26) * theme.repeat);
         tex.needsUpdate = true;
-        return (
-          <group key={r.id}>
-            <mesh rotation-x={-Math.PI / 2} position={[(r.minX + r.maxX) / 2, 0, (r.minZ + r.maxZ) / 2]} scale={[w, d, 1]} geometry={G.plane()}>
-              <meshStandardMaterial map={tex} roughness={0.28} metalness={0.6} />
-            </mesh>
-            {r.wing !== 'space' && (
-              <mesh rotation-x={Math.PI / 2} position={[(r.minX + r.maxX) / 2, r.height, (r.minZ + r.maxZ) / 2]} scale={[w, d, 1]} geometry={G.plane()} material={mat.standard(theme.ceiling, 0.9, 0.2)} />
-            )}
-          </group>
-        );
-      })}
+        const material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.28, metalness: 0.6 });
+        return { r, theme, w, d, material };
+      }),
+    [],
+  );
+  useEffect(
+    () => () => floors.forEach((f) => {
+      f.material.map?.dispose();
+      f.material.dispose();
+    }),
+    [floors],
+  );
+  return (
+    <>
+      {floors.map(({ r, theme, w, d, material }) => (
+        <group key={r.id}>
+          <mesh
+            rotation-x={-Math.PI / 2}
+            position={[(r.minX + r.maxX) / 2, 0, (r.minZ + r.maxZ) / 2]}
+            scale={[w, d, 1]}
+            geometry={G.plane()}
+            material={material}
+            onClick={(e) => {
+              if (e.delta > 8) return;
+              e.stopPropagation();
+              goToPoint(e.point.x, e.point.z);
+            }}
+          />
+          {r.wing !== 'space' && (
+            <mesh rotation-x={Math.PI / 2} position={[(r.minX + r.maxX) / 2, r.height, (r.minZ + r.maxZ) / 2]} scale={[w, d, 1]} geometry={G.plane()} material={mat.standard(theme.ceiling, 0.9, 0.2)} />
+          )}
+        </group>
+      ))}
     </>
   );
 }
@@ -115,7 +139,7 @@ function ThemeWalls({ theme, walls, trims, pilasters }: { theme: ThemeKey; walls
   );
 }
 
-function LobbyArchitecture({ quality }: { quality: Quality }) {
+function LobbyArchitecture({ quality }: { quality: EffectiveQuality }) {
   const capitals = useMemo(() => LOBBY_COLUMNS.map((c) => new THREE.Matrix4().compose(new THREE.Vector3(c.x, 11.2, c.z), new THREE.Quaternion(), new THREE.Vector3(1.1, 0.5, 1.1))), []);
   const shafts = useMemo(() => LOBBY_COLUMNS.map((c) => new THREE.Matrix4().compose(new THREE.Vector3(c.x, 6, c.z), new THREE.Quaternion(), new THREE.Vector3(c.r, 12, c.r))), []);
   const bases = useMemo(() => LOBBY_COLUMNS.map((c) => new THREE.Matrix4().compose(new THREE.Vector3(c.x, 0.25, c.z), new THREE.Quaternion(), new THREE.Vector3(1.05, 0.5, 1.05))), []);
@@ -221,10 +245,11 @@ function WingDecor({ wing }: { wing: WingId }) {
   ];
   const { dx, dz } = WING_DIRS[wing];
   const archRot = Math.atan2(dx, dz);
+  const cull = useCull(c.x, c.z, 46);
   const door = frame.toWorld(0, 0);
   const alongX = dz !== 0;
   return (
-    <group>
+    <group ref={cull}>
       <mesh geometry={G.box()} material={mat.standard(t.wall, 0.45, 0.6)} position={[door.x, 7, door.z]} scale={alongX ? [DOOR_WIDTH, 2, 0.5] : [0.5, 2, DOOR_WIDTH]} />
       <mesh geometry={G.box()} material={mat.glow(t.trim, 1.3)} position={[door.x, 6, door.z]} scale={alongX ? [DOOR_WIDTH, 0.08, 0.6] : [0.6, 0.08, DOOR_WIDTH]} />
       {corners.map((p, i) => (
@@ -283,7 +308,7 @@ function WingDecor({ wing }: { wing: WingId }) {
   );
 }
 
-function RoomLights({ quality }: { quality: Quality }) {
+function RoomLights({ quality }: { quality: EffectiveQuality }) {
   const lights = useMemo(() => {
     const out: { pos: [number, number, number]; color: string; intensity: number; distance: number }[] = [
       { pos: [0, 9, 0], color: THEMES.lobby.light, intensity: 120, distance: 34 },
@@ -310,7 +335,7 @@ function RoomLights({ quality }: { quality: Quality }) {
 }
 
 export function Architecture() {
-  const quality = useGame((s) => s.settings.quality);
+  const quality = useQuality();
   return (
     <group>
       <RoomLights quality={quality} />

@@ -3,7 +3,7 @@ import { EXHIBITS, REQUIRED_MEMORIES, WINGS } from '../data/exhibits';
 import { fmt, useContent, useT } from '../i18n';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame } from '../store/useGame';
-import { KindBadge } from './common';
+import { KindBadge, LangSwitch } from './common';
 import { ExhibitBody, QuizBody, SettingsForm, TimelineView, WING_COLORS } from './Panels';
 
 export function AccessibleMuseum() {
@@ -16,7 +16,7 @@ export function AccessibleMuseum() {
   const unlocked = isPortalUnlocked(progress);
   return (
     <div className="h-full overflow-y-auto bg-obsidian" data-testid="accessible-museum">
-      <a href="#content" className="sr-only-focusable fixed left-4 top-4 z-50 bg-gold px-3 py-2 text-obsidian">
+      <a href="#content" className="sr-only-focusable fixed start-4 top-4 z-50 bg-gold px-3 py-2 text-obsidian">
         {t.skipToContent}
       </a>
       <header className="border-b border-gold/20 bg-navy/40">
@@ -27,7 +27,8 @@ export function AccessibleMuseum() {
               {t.subtitle} · {t.accessibleMode}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <LangSwitch size="sm" />
             {webgl && (
               <button className="btn-gold" onClick={() => setScreen('museum')} data-testid="open-3d">
                 {t.play3d}
@@ -108,14 +109,14 @@ export function AccessibleMuseum() {
                 return (
                   <article key={e.id} aria-labelledby={`ex-${e.id}`} className="border border-white/10 p-5" data-testid={`a11y-${e.id}`}>
                     <p className="font-mono text-sm text-gold/80">{e.year}</p>
-                    <h3 id={`ex-${e.id}`} className="font-display text-2xl text-white">
+                    <h3 id={`ex-${e.id}`} className="font-display text-2xl text-white" tabIndex={-1}>
                       {content.exhibits[e.id].title}
                     </h3>
                     <div className="my-3 flex flex-wrap items-center gap-3">
                       <KindBadge kind={e.kind} />
                       <span className="text-sm text-white/60">{content.exhibits[e.id].subtitle}</span>
                     </div>
-                    <ExhibitBody id={e.id} headingLevel={4} />
+                    <ExhibitBody id={e.id} expanded headingLevel={4} />
                     <button
                       className="btn-ghost mt-4"
                       disabled={got}

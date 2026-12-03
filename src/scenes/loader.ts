@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { loadFonts } from '../fonts';
 import { ALL_PATTERNS, getTexture } from '../world/textures';
 
 export type Step = 'fonts' | 'engine' | 'textures' | 'shaders';
@@ -22,8 +23,7 @@ export function startLoading(webgl: boolean) {
   if (started) return;
   started = true;
   const { mark } = useLoader.getState();
-  const fonts = document.fonts?.ready ?? Promise.resolve();
-  Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))]).then(() => mark('fonts'));
+  Promise.race([loadFonts(), new Promise((r) => setTimeout(r, 4000))]).then(() => mark('fonts'));
   loadMuseum().then(
     () => mark('engine'),
     () => mark('engine'),

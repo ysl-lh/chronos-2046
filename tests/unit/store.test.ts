@@ -1,0 +1,26 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useGame } from '../../src/store/useGame';
+
+describe('jury mode', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useGame.setState({ jury: false, juryBackup: null });
+    useGame.getState().resetProgress();
+  });
+
+  it('defaults to French', () => {
+    expect(useGame.getState().settings.lang).toBe('fr');
+  });
+
+  it('never alters the saved progress', () => {
+    useGame.getState().recover('crispr');
+    useGame.getState().enterJury();
+    expect(useGame.getState().progress.discovered).toEqual([]);
+    useGame.getState().recover('mrna');
+    useGame.getState().recover('solar');
+    const saved = JSON.parse(localStorage.getItem('chronos-2046') ?? '{}');
+    expect(saved.state.progress.discovered).toEqual(['crispr']);
+    useGame.getState().exitJury();
+    expect(useGame.getState().progress.discovered).toEqual(['crispr']);
+  });
+});

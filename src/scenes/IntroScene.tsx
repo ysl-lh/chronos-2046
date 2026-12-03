@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Portal } from '../components/Portal';
 import { useMotion } from '../exhibits/models';
-import { useGame } from '../store/useGame';
+import { useQuality } from '../store/useGame';
 import { useLoader } from './loader';
 
 function Stars({ count }: { count: number }) {
@@ -51,7 +51,7 @@ function Placed({ children }: { children: React.ReactNode }) {
 }
 
 export default function IntroScene() {
-  const quality = useGame((s) => s.settings.quality);
+  const quality = useQuality();
   return (
     <Canvas
       className="!fixed inset-0"

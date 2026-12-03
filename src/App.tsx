@@ -8,6 +8,7 @@ import { AccessibleMuseum } from './ui/AccessibleMuseum';
 import { Ending } from './ui/Ending';
 import { Hud } from './ui/Hud';
 import { Intro } from './ui/Intro';
+import { useT } from './i18n';
 import { Panels } from './ui/Panels';
 
 const MuseumScene = lazy(loadMuseum);
@@ -28,6 +29,22 @@ declare global {
   }
 }
 
+function ContextLost() {
+  const t = useT();
+  const lost = useGame((s) => s.contextLost);
+  if (!lost) return null;
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-obsidian/90 p-6 text-center" role="alertdialog" aria-live="assertive" aria-label={t.ctxLost} data-testid="context-lost">
+      <div className="max-w-sm">
+        <p className="mb-5 font-display text-lg text-gold-light">{t.ctxLost}</p>
+        <button className="btn-gold" onClick={() => useGame.getState().setScreen('accessible')} data-testid="ctx-fallback">
+          {t.ctxFallback}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const screen = useGame((s) => s.screen);
   const lang = useGame((s) => s.settings.lang);
@@ -38,9 +55,9 @@ export default function App() {
     const ok = hasWebGL();
     useGame.getState().setWebgl(ok);
     startLoading(ok);
-    if (new URLSearchParams(window.location.search).has('e2e')) {
-      window.__chronos = { game: useGame, player, loader: useLoader, isPortalUnlocked };
-    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('e2e')) window.__chronos = { game: useGame, player, loader: useLoader, isPortalUnlocked };
+    if (params.has('jury')) useGame.getState().enterJury();
   }, []);
 
   useEffect(() => {
@@ -67,6 +84,7 @@ export default function App() {
           </Suspense>
           <Hud />
           <Panels />
+          <ContextLost />
         </>
       )}
       {screen === 'accessible' && <AccessibleMuseum />}

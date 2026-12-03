@@ -36,6 +36,7 @@ export interface ExhibitMeta {
   kind: ExhibitKind;
   model: ModelKey;
   sources: Source[];
+  inspiredBy?: string[];
 }
 
 export interface ExhibitText {

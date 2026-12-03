@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { WINGS } from '../data/exhibits';
 import { useLang, useT } from '../i18n';
 import { player } from '../player/playerState';
-import { isPortalUnlocked, nextTourStop } from '../store/progress';
+import { TOUR } from '../data/tour';
+import { openPanelFromGame } from '../player/actions';
+import { isPortalUnlocked } from '../store/progress';
 import { useGame } from '../store/useGame';
 import { PLACEMENTS, PORTAL, QUIZ_POINTS, ROOMS, WORLD_BOUNDS } from '../world/layout';
 import { WING_COLORS } from './Panels';
@@ -57,8 +59,8 @@ export function Minimap({ size = 170 }: { size?: number }) {
         ctx.restore();
       }
       if (s.tour) {
-        const stop = nextTourStop(s.progress);
-        const target = stop ? PLACEMENTS.find((p) => p.id === stop.id) : unlocked ? { x: 0, z: 0 } : null;
+        const def = TOUR[s.tourStep];
+        const target = def.kind === 'exhibit' ? PLACEMENTS.find((p) => p.id === def.id) : def.kind === 'finale' ? { x: 0, z: 0 } : null;
         if (target) {
           ctx.beginPath();
           ctx.arc(sx(target.x), sz(target.z), 5 + ((time / 150) % 4), 0, Math.PI * 2);
@@ -94,8 +96,8 @@ export function Minimap({ size = 170 }: { size?: number }) {
     return () => cancelAnimationFrame(raf);
   }, [size]);
   return (
-    <figure className="hud-panel p-1.5" aria-label={t.minimap}>
-      <canvas ref={ref} style={{ width: size, height: size }} data-testid="minimap" role="img" aria-label={t.minimap} />
-    </figure>
+    <button className="hud-panel pointer-events-auto block p-1.5 transition-colors hover:border-gold/60" onClick={() => openPanelFromGame('map')} aria-label={`${t.mapTitle}`} title={t.mapTitle} data-testid="minimap-btn">
+      <canvas ref={ref} style={{ width: size, height: size }} data-testid="minimap" aria-hidden="true" />
+    </button>
   );
 }

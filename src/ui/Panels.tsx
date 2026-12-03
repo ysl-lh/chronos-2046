@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { sfx } from '../audio/engine';
-import { EXHIBITS, EXHIBIT_BY_ID, QUIZ_ANSWERS, REQUIRED_MEMORIES, TIMELINE_END, TIMELINE_START, WINGS } from '../data/exhibits';
-import type { Lang, WingId } from '../data/types';
+import { EXHIBITS, EXHIBIT_BY_ID, LEADS_TO, QUIZ_ANSWERS, QUIZ_EXHIBIT, REQUIRED_MEMORIES, TIMELINE_END, TIMELINE_START, WINGS } from '../data/exhibits';
+import type { WingId } from '../data/types';
 import { fmt, useContent, useT } from '../i18n';
+import { TOUR } from '../data/tour';
+import { closeAllPanels, goTourStep, showInMuseum } from '../player/actions';
 import { player } from '../player/playerState';
 import { releaseLock, requestLock } from '../player/pointerLock';
+import { useMedia } from '../hooks/useMedia';
+import { SahelSim } from './SahelSim';
+import { MapPanel } from './MapPanel';
+import { Onboarding } from './Onboarding';
 import { wingProgress } from '../store/progress';
 import { useGame, type Quality } from '../store/useGame';
+import { LangSwitch } from './common';
 import { SPAWN } from '../world/layout';
 import { closeAndResume, Icon, KindBadge, Modal, Segmented, Toggle } from './common';
 
@@ -17,64 +24,114 @@ export const WING_COLORS: Record<WingId, string> = {
   space: '#b9a7ff',
 };
 
-export function ExhibitBody({ id, headingLevel = 3 }: { id: string; headingLevel?: 3 | 4 }) {
+function continueTour() {
+  const { tourStep } = useGame.getState();
+  closeAllPanels();
+  goTourStep(Math.min(TOUR.length - 1, tourStep + 1));
+}
+
+function Related({ ids, title }: { ids: string[]; title: string }) {
+  const content = useContent();
+  const openExhibit = useGame((s) => s.openExhibit);
+  if (ids.length === 0) return null;
+  return (
+    <div>
+      <h4 className="hud-label mb-1">{title}</h4>
+      <ul className="flex flex-wrap gap-2">
+        {ids.map((id) => (
+          <li key={id}>
+            <button className="min-h-[40px] border border-white/20 px-3 py-1 text-start text-sm hover:border-gold/60" onClick={() => openExhibit(id, { discover: false })}>
+              <span className="me-2 font-mono text-xs text-gold/80">{EXHIBIT_BY_ID[id].year}</span>
+              {content.exhibits[id].title}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function ExhibitBody({ id, expanded = false, headingLevel = 3 }: { id: string; expanded?: boolean; headingLevel?: 3 | 4 }) {
   const meta = EXHIBIT_BY_ID[id];
   const text = useContent().exhibits[id];
   const t = useT();
   const recovered = useGame((s) => s.progress.discovered.includes(id));
   const H = headingLevel === 3 ? 'h3' : 'h4';
+  const D = headingLevel === 3 ? 'h4' : 'h5';
   return (
-    <div className="space-y-5 text-[15px] leading-relaxed text-white/85">
+    <div className="space-y-5 text-[15px] leading-relaxed text-white/90">
       {meta.kind === 'fictional' && (
         <p className="border-s-2 border-holo/70 bg-holo/5 px-3 py-2 text-sm text-holo-light" data-testid="fictional-note">
           {t.fictionalNote}
         </p>
       )}
       <section>
-        <H className="hud-label mb-1">{t.problem}</H>
-        <p>{text.problem}</p>
-      </section>
-      <section>
-        <H className="hud-label mb-1">{t.achievement}</H>
-        <p>{text.achievement}</p>
+        <H className="hud-label mb-1">{t.keyIdea}</H>
+        <p className="text-lg leading-snug text-white">{text.achievement}</p>
       </section>
       <section>
         <H className="hud-label mb-1">{t.impact}</H>
         <p>{text.impact}</p>
       </section>
-      <section className="border border-gold/20 bg-gold/5 px-4 py-3">
-        <H className="hud-label mb-1">{t.memoryFragment}</H>
-        <p className={`font-display italic ${recovered ? 'text-gold-light' : 'text-white/40'}`}>{recovered ? text.memory : t.notRecovered}</p>
-      </section>
-      {meta.sources.length > 0 && (
-        <section>
-          <H className="hud-label mb-1">{t.sources}</H>
-          <ul className="space-y-1 text-sm">
-            {meta.sources.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-holo-light underline decoration-holo/40 underline-offset-2 hover:decoration-holo">
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {id === 'sahel' && <SahelSim />}
+      <details open={expanded || undefined} className="border border-white/10 [&[open]>summary]:border-b [&[open]>summary]:border-white/10" data-testid="go-deeper">
+        <summary className="min-h-[44px] cursor-pointer select-none px-4 py-3 font-mono text-xs uppercase tracking-[0.15em] text-gold-light">{t.goDeeper}</summary>
+        <div className="space-y-5 px-4 py-4">
+          <section>
+            <D className="hud-label mb-1">{t.problem}</D>
+            <p>{text.problem}</p>
+          </section>
+          <section className="border border-gold/20 bg-gold/5 px-4 py-3">
+            <D className="hud-label mb-1">{t.memoryFragment}</D>
+            <p className={`font-display italic ${recovered ? 'text-gold-light' : 'text-white/60'}`}>{recovered ? text.memory : t.notRecovered}</p>
+          </section>
+          <Related ids={meta.inspiredBy ?? []} title={t.inspiredBy} />
+          <Related ids={LEADS_TO[id] ?? []} title={t.leadsTo} />
+          {meta.sources.length > 0 && (
+            <section>
+              <D className="hud-label mb-1">{t.sources}</D>
+              <ul className="space-y-1 text-sm">
+                {meta.sources.map((src) => (
+                  <li key={src.url}>
+                    <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-holo-light underline decoration-holo/40 underline-offset-2 hover:decoration-holo">
+                      {src.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
 
 function ExhibitPanel() {
   const id = useGame((s) => s.exhibitId);
+  const tour = useGame((s) => s.tour);
   const content = useContent();
+  const t = useT();
   if (!id) return null;
   const meta = EXHIBIT_BY_ID[id];
   const text = content.exhibits[id];
+  const footer = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <button className="btn-ghost flex min-h-[44px] items-center gap-2" onClick={() => showInMuseum(id)} data-testid="show-in-museum">
+        <Icon name="eye" /> {t.showInMuseum}
+      </button>
+      {tour && (
+        <button className="btn-gold min-h-[44px] !px-4 !tracking-[0.15em]" onClick={() => continueTour()} data-testid="exhibit-tour-next">
+          {t.tourNext} →
+        </button>
+      )}
+    </div>
+  );
   return (
-    <Modal title={text.title} label={`${meta.year} · ${content.wings[meta.wing].name}`} testId="exhibit-panel">
+    <Modal title={text.title} label={`${meta.year} · ${content.wings[meta.wing].name}`} testId="exhibit-panel" footer={footer}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <KindBadge kind={meta.kind} />
-        <span className="text-sm text-white/60">{text.subtitle}</span>
+        <span className="text-sm text-white/70">{text.subtitle}</span>
       </div>
       <ExhibitBody id={id} />
     </Modal>
@@ -116,7 +173,7 @@ function JournalPanel() {
                             <span className="me-2 font-mono text-xs text-gold/70">{e.year}</span>
                             {content.exhibits[e.id].title}
                           </span>
-                          <span className={`text-xs ${got ? 'text-gold-light' : 'text-white/30'}`} aria-label={got ? t.recovered : t.notRecovered}>
+                          <span className={`text-xs ${got ? 'text-gold-light' : 'text-white/55'}`} aria-label={got ? t.recovered : t.notRecovered}>
                             {got ? '◆' : '◇'}
                           </span>
                         </span>
@@ -177,7 +234,7 @@ export function TimelineView({ onOpen }: { onOpen: (id: string) => void }) {
               <span
                 className={`mx-auto block h-3 w-3 rotate-45 border transition-transform group-hover:scale-125 ${got ? (fict ? 'border-holo bg-holo' : 'border-gold bg-gold') : fict ? 'border-holo/70' : 'border-gold/70'}`}
               />
-              <span className={`mt-1 block max-w-[110px] text-[11px] leading-tight ${got ? 'text-white/90' : 'text-white/45'} group-hover:text-white`}>
+              <span className={`mt-1 block max-w-[110px] text-[11px] leading-tight ${got ? 'text-white/90' : 'text-white/55'} group-hover:text-white`}>
                 {content.exhibits[e.id].title}
               </span>
             </button>
@@ -188,12 +245,47 @@ export function TimelineView({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+function TimelineList({ onOpen }: { onOpen: (id: string) => void }) {
+  const content = useContent();
+  const t = useT();
+  const discovered = useGame((s) => s.progress.discovered);
+  const sorted = [...EXHIBITS].sort((a, b) => a.year - b.year);
+  const groups = [
+    { title: t.realPast, items: sorted.filter((e) => e.kind === 'historical'), cls: 'text-gold-light' },
+    { title: t.imaginedFuture, items: sorted.filter((e) => e.kind === 'fictional'), cls: 'text-holo-light' },
+  ];
+  return (
+    <div className="space-y-5">
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h3 className={`hud-label mb-2 ${g.cls}`}>{g.title}</h3>
+          <ol className="space-y-1.5">
+            {g.items.map((e) => (
+              <li key={e.id}>
+                <button className="flex min-h-[48px] w-full items-center gap-3 border border-white/10 px-3 py-2 text-start hover:border-gold/50" onClick={() => onOpen(e.id)}>
+                  <span className={`font-mono text-sm ${g.cls}`}>{e.year}</span>
+                  <span className="flex-1 text-sm">{content.exhibits[e.id].title}</span>
+                  <span className={discovered.includes(e.id) ? 'text-gold-light' : 'text-white/55'} aria-label={discovered.includes(e.id) ? t.recovered : t.notRecovered}>
+                    {discovered.includes(e.id) ? '◆' : '◇'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function TimelinePanel() {
   const t = useT();
+  const small = useMedia('(max-width: 760px)');
   const openExhibit = useGame((s) => s.openExhibit);
+  const open = (id: string) => openExhibit(id, { discover: false });
   return (
-    <Modal title={t.timeline} wide testId="timeline-panel">
-      <TimelineView onOpen={(id) => openExhibit(id, { discover: false })} />
+    <Modal title={t.timeline} label={t.timelineHint} wide testId="timeline-panel">
+      {small ? <TimelineList onOpen={open} /> : <TimelineView onOpen={open} />}
     </Modal>
   );
 }
@@ -215,7 +307,7 @@ function ChallengesPanel() {
                 </span>
                 <span className="text-sm text-white/60">{content.quizzes[w].question}</span>
               </span>
-              <span className={`ms-3 shrink-0 font-mono text-[11px] uppercase tracking-[0.2em] ${solved.includes(w) ? 'text-gold-light' : 'text-white/30'}`}>{solved.includes(w) ? t.solved : '—'}</span>
+              <span className={`ms-3 shrink-0 font-mono text-[11px] uppercase tracking-[0.2em] ${solved.includes(w) ? 'text-gold-light' : 'text-white/55'}`}>{solved.includes(w) ? t.solved : '—'}</span>
             </button>
           </li>
         ))}
@@ -230,6 +322,7 @@ export function QuizBody({ wing }: { wing: WingId }) {
   const quiz = content.quizzes[wing];
   const solved = useGame((s) => s.progress.solved.includes(wing));
   const solveQuiz = useGame((s) => s.solveQuiz);
+  const openExhibit = useGame((s) => s.openExhibit);
   const [picked, setPicked] = useState<number | null>(solved ? QUIZ_ANSWERS[wing] : null);
   const correct = picked === QUIZ_ANSWERS[wing];
   return (
@@ -253,7 +346,7 @@ export function QuizBody({ wing }: { wing: WingId }) {
                 } else sfx('wrong');
               }}
             >
-              <span className="me-3 font-mono text-xs text-white/40">{String.fromCharCode(65 + i)}</span>
+              <span className="me-3 font-mono text-xs text-white/55">{String.fromCharCode(65 + i)}</span>
               {o}
             </button>
           );
@@ -262,6 +355,11 @@ export function QuizBody({ wing }: { wing: WingId }) {
       <p className="mt-4 min-h-[3rem] text-sm" role="status" aria-live="polite">
         {picked !== null && (correct ? <span className="text-gold-light">{t.answerCorrect} {quiz.explanation}</span> : <span className="text-red-200">{t.answerWrong}</span>)}
       </p>
+      {picked !== null && !correct && (
+        <button className="btn-ghost mt-1 min-h-[44px]" onClick={() => openExhibit(QUIZ_EXHIBIT[wing], { discover: false })} data-testid="quiz-hint">
+          {fmt(t.reviewExhibit, { title: content.exhibits[QUIZ_EXHIBIT[wing]].title })}
+        </button>
+      )}
     </fieldset>
   );
 }
@@ -284,19 +382,17 @@ export function SettingsForm() {
   const update = useGame((st) => st.updateSettings);
   const openPanel = useGame((st) => st.openPanel);
   const screen = useGame((st) => st.screen);
-  const langs: { value: Lang; label: string }[] = [
-    { value: 'en', label: 'English' },
-    { value: 'fr', label: 'Français' },
-    { value: 'ar', label: 'العربية' },
-  ];
   return (
     <div className="divide-y divide-white/5">
-      <Segmented id="set-lang" label={t.language} value={s.lang} options={langs} onChange={(lang) => update({ lang })} />
+      <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <span className="text-sm text-white/80">{t.language}</span>
+        <LangSwitch size="sm" />
+      </div>
       <Segmented<Quality>
         id="set-quality"
         label={t.graphics}
         value={s.quality}
-        options={(['low', 'medium', 'high'] as Quality[]).map((q) => ({ value: q, label: t.quality[q] }))}
+        options={(['auto', 'low', 'medium', 'high'] as Quality[]).map((q) => ({ value: q, label: t.quality[q] }))}
         onChange={(quality) => update({ quality })}
       />
       <Toggle id="set-motion" label={t.reducedMotion} value={s.reducedMotion} onChange={(reducedMotion) => update({ reducedMotion })} />
@@ -313,6 +409,7 @@ export function SettingsForm() {
         {t.volume}
         <input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="w-40 accent-[#d9a441]" disabled={!s.sound} />
       </label>
+      <Toggle id="set-fps" label={t.fpsControls} value={s.fps} onChange={(fps) => update({ fps })} />
       <Toggle id="set-hints" label={t.hints} value={s.hints} onChange={(hints) => update({ hints })} />
       <Toggle id="set-minimap" label={t.minimap} value={s.minimap} onChange={(minimap) => update({ minimap })} />
       {screen !== 'intro' && (
@@ -387,7 +484,7 @@ function PausePanel() {
   const resume = () => {
     s.closePanel();
     sfx('click');
-    requestLock();
+    if (s.settings.fps) requestLock();
   };
   const items: { key: string; label: string; icon: string; action: () => void }[] = [
     { key: 'journal', label: t.journal, icon: 'journal', action: () => s.openPanel('journal') },
@@ -469,6 +566,10 @@ export function Panels() {
       return <ResetPanel />;
     case 'pause':
       return <PausePanel />;
+    case 'map':
+      return <MapPanel />;
+    case 'onboarding':
+      return <Onboarding />;
     default:
       return null;
   }

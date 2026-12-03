@@ -10,7 +10,7 @@ export function closeAndResume() {
   s.closePanel();
   sfx('close');
   const after = useGame.getState();
-  if (after.screen === 'museum' && after.panel === null) requestLock();
+  if (after.screen === 'museum' && after.panel === null && after.settings.fps) requestLock();
 }
 
 interface ModalProps {
@@ -74,8 +74,8 @@ export function Modal({ title, label, children, onClose = closeAndResume, wide, 
               {title}
             </h2>
           </div>
-          <button className="btn-ghost shrink-0" onClick={onClose} aria-label={t.close}>
-            ✕
+          <button className="btn-ghost grid min-h-[44px] min-w-[44px] shrink-0 place-items-center !p-0" onClick={onClose} aria-label={t.close} data-testid="modal-close">
+            <Icon name="close" className="h-5 w-5" />
           </button>
         </header>
         <div className="overflow-y-auto px-5 py-5 sm:px-7">{children}</div>
@@ -154,6 +154,13 @@ const paths: Record<string, string> = {
   pause: 'M8 5v14M16 5v14',
   sound: 'M4 9v6h4l5 4V5L8 9H4zm12 0a4 4 0 0 1 0 6',
   mute: 'M4 9v6h4l5 4V5L8 9H4zm12 1 5 5m0-5-5 5',
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14',
+  prev: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6 6 18',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 
 export function Icon({ name, className = 'h-4 w-4' }: { name: keyof typeof paths | string; className?: string }) {
@@ -161,5 +168,36 @@ export function Icon({ name, className = 'h-4 w-4' }: { name: keyof typeof paths
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={paths[name]} />
     </svg>
+  );
+}
+
+export function LangSwitch({ className = '', size = 'md' }: { className?: string; size?: 'sm' | 'md' }) {
+  const t = useT();
+  const lang = useGame((s) => s.settings.lang);
+  const update = useGame((s) => s.updateSettings);
+  const items: { value: 'fr' | 'ar' | 'en'; label: string }[] = [
+    { value: 'fr', label: 'Français' },
+    { value: 'ar', label: 'العربية' },
+    { value: 'en', label: 'English' },
+  ];
+  return (
+    <div role="group" aria-label={t.langLabel} className={`flex ${className}`} dir="ltr">
+      {items.map((i) => (
+        <button
+          key={i.value}
+          lang={i.value}
+          aria-pressed={lang === i.value}
+          data-testid={`lang-${i.value}`}
+          onClick={() => {
+            update({ lang: i.value });
+            sfx('click');
+          }}
+          className={`-ms-px min-h-[40px] border px-3 font-sans transition-colors first:ms-0 ${size === 'sm' ? 'text-xs' : 'text-sm sm:px-4'} ${lang === i.value ? 'z-10 border-gold bg-gold/20 text-gold-light' : 'border-white/20 text-white/75 hover:border-holo/60 hover:text-white'}`}
+          style={{ letterSpacing: 0 }}
+        >
+          {i.label}
+        </button>
+      ))}
+    </div>
   );
 }

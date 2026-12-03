@@ -27,12 +27,6 @@ export function wingProgress(p: Progress, wing: WingId) {
   return { found: all.filter((e) => p.discovered.includes(e.id)).length, total: all.length };
 }
 
-export const tourOrder = () => [...EXHIBITS].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id));
-
-export function nextTourStop(p: Progress) {
-  return tourOrder().find((e) => !p.discovered.includes(e.id)) ?? null;
-}
-
 export type Objective =
   | { kind: 'start' }
   | { kind: 'wing'; wing: WingId }

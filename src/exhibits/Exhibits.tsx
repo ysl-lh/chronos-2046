@@ -5,8 +5,11 @@ import { Portal } from '../components/Portal';
 import { EXHIBIT_BY_ID } from '../data/exhibits';
 import type { WingId } from '../data/types';
 import { useContent, useLang, useT } from '../i18n';
-import { isPortalUnlocked, nextTourStop } from '../store/progress';
-import { useGame } from '../store/useGame';
+import { TOUR } from '../data/tour';
+import { approachExhibit, approachQuiz, crossPortal } from '../player/actions';
+import { useCull } from '../utils/cull';
+import { isPortalUnlocked } from '../store/progress';
+import { useGame, useQuality } from '../store/useGame';
 import { PLACEMENTS, PORTAL, QUIZ_POINTS, type Placement } from '../world/layout';
 import { G, mat } from '../world/materials';
 import { THEMES } from '../world/Architecture';
@@ -21,7 +24,30 @@ export interface InteractData {
 
 const hitMaterial = new THREE.MeshBasicMaterial({ visible: false });
 
+function hitProps(data: InteractData, run: () => void) {
+  const set = useGame.getState().setHover;
+  const hover = data.kind === 'exhibit' ? { kind: 'exhibit' as const, id: data.id! } : data.kind === 'quiz' ? { kind: 'quiz' as const, wing: data.wing! } : { kind: 'portal' as const };
+  return {
+    userData: data,
+    name: 'interact',
+    onClick: (e: { stopPropagation: () => void; delta: number }) => {
+      e.stopPropagation();
+      if (e.delta < 8) run();
+    },
+    onPointerOver: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation();
+      document.body.style.cursor = 'pointer';
+      set(hover);
+    },
+    onPointerOut: () => {
+      document.body.style.cursor = '';
+      set(null);
+    },
+  };
+}
+
 const Stand = memo(function Stand({ p, discovered, focused }: { p: Placement; discovered: boolean; focused: boolean }) {
+  const cull = useCull(p.x, p.z);
   const meta = EXHIBIT_BY_ID[p.id];
   const content = useContent();
   const t = useT();
@@ -45,7 +71,7 @@ const Stand = memo(function Stand({ p, discovered, focused }: { p: Placement; di
   });
   const data: InteractData = { kind: 'exhibit', id: p.id };
   return (
-    <group position={[p.x, 0, p.z]} rotation-y={p.rotY}>
+    <group ref={cull} position={[p.x, 0, p.z]} rotation-y={p.rotY}>
       <mesh geometry={G.cylinder(32)} material={mat.obsidian()} position-y={0.45} scale={[0.85, 0.9, 0.85]} />
       <mesh geometry={G.cylinder(32)} material={mat.darkMetal()} position-y={0.94} scale={[0.95, 0.08, 0.95]} />
       <mesh geometry={G.torus(0.025, 64)} material={discovered ? mat.goldGlow() : mat.glow(theme.trim, 1)} position-y={0.99} rotation-x={Math.PI / 2} scale={0.95} />
@@ -60,13 +86,14 @@ const Stand = memo(function Stand({ p, discovered, focused }: { p: Placement; di
           <meshBasicMaterial map={tex} toneMapped={false} />
         </mesh>
       </group>
-      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={1.6} scale={[1.2, 3.2, 1.2]} userData={data} name="interact" />
+      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={1.6} scale={[1.2, 3.2, 1.2]} {...hitProps(data, () => approachExhibit(p.id))} />
     </group>
   );
 });
 
 function QuizTerminal({ wing, solved, focused }: { wing: WingId; solved: boolean; focused: boolean }) {
   const p = QUIZ_POINTS[wing];
+  const cull = useCull(p.x, p.z);
   const theme = THEMES[wing];
   const rings = useRef<THREE.Group>(null);
   const m = useMotion();
@@ -79,7 +106,7 @@ function QuizTerminal({ wing, solved, focused }: { wing: WingId; solved: boolean
   });
   const data: InteractData = { kind: 'quiz', wing };
   return (
-    <group position={[p.x, 0, p.z]}>
+    <group ref={cull} position={[p.x, 0, p.z]}>
       <mesh geometry={G.cylinder(6)} material={mat.obsidian()} position-y={0.2} scale={[1, 0.4, 1]} />
       <mesh geometry={G.octa()} material={mat.darkMetal()} position-y={1.4} scale={[0.35, 1.1, 0.35]} />
       <mesh geometry={G.octa()} material={mat.translucent(theme.trim, 0.35)} position-y={1.4} scale={[0.42, 1.25, 0.42]} />
@@ -89,7 +116,7 @@ function QuizTerminal({ wing, solved, focused }: { wing: WingId; solved: boolean
         ))}
         <mesh geometry={G.ico(1)} material={solved ? mat.goldGlow() : mat.glow(theme.trim, 1.4)} scale={0.18} />
       </group>
-      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={1.6} scale={[1.1, 3.4, 1.1]} userData={data} name="interact" />
+      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={1.6} scale={[1.1, 3.4, 1.1]} {...hitProps(data, () => approachQuiz(wing))} />
     </group>
   );
 }
@@ -105,7 +132,7 @@ function Beacon({ x, z }: { x: number; z: number }) {
 }
 
 function CentralPortal({ unlocked, focused }: { unlocked: boolean; focused: boolean }) {
-  const quality = useGame((s) => s.settings.quality);
+  const quality = useQuality();
   const data: InteractData = { kind: 'portal' };
   return (
     <group position={[PORTAL.x, 0, PORTAL.z]}>
@@ -113,7 +140,7 @@ function CentralPortal({ unlocked, focused }: { unlocked: boolean; focused: bool
         <Portal radius={2.6} open={unlocked ? 1 : focused ? 0.25 : 0} particles={quality === 'low' ? 200 : quality === 'medium' ? 500 : 900} />
       </group>
       <pointLight position={[0, 3.6, 0]} color={unlocked ? '#ffd38a' : '#5fb0ff'} intensity={unlocked ? 40 : 18} distance={16} decay={1.5} />
-      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={3} scale={[3.3, 6, 3.3]} userData={data} name="interact" />
+      <mesh geometry={G.cylinder(12)} material={hitMaterial} position-y={3} scale={[3.3, 6, 3.3]} {...hitProps(data, crossPortal)} />
     </group>
   );
 }
@@ -123,21 +150,24 @@ export function Exhibits() {
   const solved = useGame((s) => s.progress.solved);
   const progress = useGame((s) => s.progress);
   const focus = useGame((s) => s.focus);
+  const hover = useGame((s) => s.hover);
   const tour = useGame((s) => s.tour);
+  const tourStep = useGame((s) => s.tourStep);
   const unlocked = isPortalUnlocked(progress);
-  const stop = tour ? nextTourStop(progress) : null;
-  const target = stop ? PLACEMENTS.find((p) => p.id === stop.id) : null;
+  const def = tour ? TOUR[tourStep] : null;
+  const target = def?.kind === 'exhibit' ? PLACEMENTS.find((p) => p.id === def.id) : null;
+  const lit = (kind: string, key?: string) => (focus?.kind === kind && (focus as { id?: string; wing?: string }).id === key) || (hover?.kind === kind && (hover as { id?: string; wing?: string }).id === key);
   return (
     <group>
       {PLACEMENTS.map((p) => (
-        <Stand key={p.id} p={p} discovered={discovered.includes(p.id)} focused={focus?.kind === 'exhibit' && focus.id === p.id} />
+        <Stand key={p.id} p={p} discovered={discovered.includes(p.id)} focused={!!lit('exhibit', p.id)} />
       ))}
       {(Object.keys(QUIZ_POINTS) as WingId[]).map((w) => (
-        <QuizTerminal key={w} wing={w} solved={solved.includes(w)} focused={focus?.kind === 'quiz' && focus.wing === w} />
+        <QuizTerminal key={w} wing={w} solved={solved.includes(w)} focused={focus?.kind === 'quiz' && focus.wing === w || hover?.kind === 'quiz' && hover.wing === w} />
       ))}
-      <CentralPortal unlocked={unlocked} focused={focus?.kind === 'portal'} />
-      {target && <Beacon x={target.x} z={target.z} />}
-      {tour && unlocked && !progress.endingSeen && <Beacon x={0} z={0} />}
+      <CentralPortal unlocked={unlocked} focused={focus?.kind === 'portal' || hover?.kind === 'portal'} />
+      {target && !discovered.includes(target.id) && <Beacon x={target.x} z={target.z} />}
+      {def?.kind === 'finale' && <Beacon x={0} z={0} />}
     </group>
   );
 }

@@ -4,8 +4,9 @@ import type { Lang, WingId } from '../data/types';
 import { discover, emptyProgress, sanitizeProgress, solve, type Progress } from './progress';
 
 export type Screen = 'intro' | 'museum' | 'accessible' | 'ending';
-export type Panel = 'exhibit' | 'journal' | 'timeline' | 'challenges' | 'quiz' | 'settings' | 'help' | 'pause' | 'reset' | null;
-export type Quality = 'low' | 'medium' | 'high';
+export type Panel = 'exhibit' | 'journal' | 'timeline' | 'challenges' | 'quiz' | 'settings' | 'help' | 'pause' | 'reset' | 'map' | 'onboarding' | null;
+export type Quality = 'auto' | 'low' | 'medium' | 'high';
+export type EffectiveQuality = Exclude<Quality, 'auto'>;
 
 export interface Settings {
   quality: Quality;
@@ -17,6 +18,7 @@ export interface Settings {
   lang: Lang;
   hints: boolean;
   minimap: boolean;
+  fps: boolean;
 }
 
 export type Focus = { kind: 'exhibit'; id: string } | { kind: 'quiz'; wing: WingId } | { kind: 'portal' } | null;
@@ -33,13 +35,23 @@ interface GameState {
   exhibitId: string | null;
   quizWing: WingId | null;
   focus: Focus;
+  hover: Focus;
   currentWing: WingId | null;
   tour: boolean;
+  tourStep: number;
+  navIndex: number;
+  navBusy: boolean;
+  onboarded: boolean;
+  jury: boolean;
+  juryBackup: Progress | null;
   toast: Toast | null;
   pulse: number;
   locked: boolean;
   travelling: boolean;
   webgl: boolean;
+  contextLost: boolean;
+  fontsRev: number;
+  autoQuality: EffectiveQuality;
   settings: Settings;
   progress: Progress;
   setScreen: (s: Screen) => void;
@@ -53,35 +65,49 @@ interface GameState {
   resetProgress: () => void;
   updateSettings: (s: Partial<Settings>) => void;
   setFocus: (f: Focus) => void;
+  setHover: (f: Focus) => void;
   setCurrentWing: (w: WingId | null) => void;
-  setTour: (on: boolean) => void;
+  setTour: (on: boolean, step?: number) => void;
+  setTourStep: (n: number) => void;
+  setNavIndex: (n: number) => void;
+  setNavBusy: (b: boolean) => void;
+  setOnboarded: () => void;
+  enterJury: () => void;
+  exitJury: () => void;
   setLocked: (l: boolean) => void;
   setTravelling: (t: boolean) => void;
   setWebgl: (ok: boolean) => void;
+  setContextLost: (lost: boolean) => void;
+  bumpFonts: () => void;
+  setAutoQuality: (q: EffectiveQuality) => void;
   dismissToast: () => void;
 }
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-const detectLang = (): Lang => {
-  if (typeof navigator === 'undefined') return 'en';
-  const l = navigator.language?.slice(0, 2);
-  return l === 'fr' || l === 'ar' ? l : 'en';
-};
+const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const isCoarse = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
+function initialAutoQuality(): EffectiveQuality {
+  if (typeof navigator === 'undefined') return 'medium';
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  if (isCoarse()) return 'low';
+  const cores = nav.hardwareConcurrency ?? 4;
+  const mem = nav.deviceMemory ?? 8;
+  if (cores <= 4 || mem <= 4) return 'medium';
+  return 'high';
+}
+
 export const defaultSettings = (): Settings => ({
-  quality: isCoarse() ? 'low' : 'medium',
+  quality: 'auto',
   reducedMotion: prefersReducedMotion(),
   sensitivity: 1,
   invertY: false,
   sound: true,
   volume: 0.6,
-  lang: detectLang(),
+  lang: 'fr',
   hints: true,
   minimap: true,
+  fps: false,
 });
 
 export const useGame = create<GameState>()(
@@ -93,16 +119,26 @@ export const useGame = create<GameState>()(
       exhibitId: null,
       quizWing: null,
       focus: null,
+      hover: null,
       currentWing: null,
       tour: false,
+      tourStep: 0,
+      navIndex: -1,
+      navBusy: false,
+      onboarded: false,
+      jury: false,
+      juryBackup: null,
       toast: null,
       pulse: 0,
       locked: false,
       travelling: false,
       webgl: true,
+      contextLost: false,
+      fontsRev: 0,
+      autoQuality: initialAutoQuality(),
       settings: defaultSettings(),
       progress: emptyProgress(),
-      setScreen: (screen) => set({ screen, panel: screen === 'museum' ? 'pause' : null, stack: [], focus: null, travelling: false }),
+      setScreen: (screen) => set({ screen, panel: null, stack: [], focus: null, hover: null, travelling: false, navBusy: false }),
       openPanel: (panel) => set((s) => (s.panel === panel ? {} : { panel, stack: s.panel ? [...s.stack, s.panel] : s.stack })),
       closePanel: () => set((s) => ({ panel: s.stack[s.stack.length - 1] ?? null, stack: s.stack.slice(0, -1) })),
       openExhibit: (id, opts) => {
@@ -121,27 +157,46 @@ export const useGame = create<GameState>()(
       },
       solveQuiz: (wing) => set((s) => ({ progress: solve(s.progress, wing) })),
       finishEnding: () => set((s) => ({ progress: { ...s.progress, endingSeen: true } })),
-      resetProgress: () => set({ progress: emptyProgress(), tour: false, toast: null }),
+      resetProgress: () => set({ progress: emptyProgress(), tour: false, tourStep: 0, toast: null, navIndex: -1 }),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       setFocus: (focus) => {
         const f = get().focus;
-        if (f === focus) return;
-        if (f && focus && f.kind === focus.kind && JSON.stringify(f) === JSON.stringify(focus)) return;
+        if (f === focus || JSON.stringify(f) === JSON.stringify(focus)) return;
         set({ focus });
+      },
+      setHover: (hover) => {
+        if (JSON.stringify(get().hover) !== JSON.stringify(hover)) set({ hover });
       },
       setCurrentWing: (currentWing) => {
         if (get().currentWing !== currentWing) set({ currentWing });
       },
-      setTour: (tour) => set({ tour }),
+      setTour: (tour, step) => set((s) => ({ tour, tourStep: step ?? s.tourStep })),
+      setTourStep: (tourStep) => set({ tourStep }),
+      setNavIndex: (navIndex) => set({ navIndex }),
+      setNavBusy: (navBusy) => {
+        if (get().navBusy !== navBusy) set({ navBusy });
+      },
+      setOnboarded: () => set({ onboarded: true }),
+      enterJury: () => set((s) => ({ jury: true, juryBackup: s.jury ? s.juryBackup : s.progress, progress: emptyProgress(), tour: false, tourStep: 0 })),
+      exitJury: () => set((s) => ({ jury: false, progress: s.juryBackup ?? s.progress, juryBackup: null, tour: false, tourStep: 0 })),
       setLocked: (locked) => set({ locked }),
       setTravelling: (travelling) => set({ travelling, panel: null, stack: [], focus: null }),
       setWebgl: (webgl) => set({ webgl }),
+      setContextLost: (contextLost) => set({ contextLost }),
+      bumpFonts: () => set((s) => ({ fontsRev: s.fontsRev + 1 })),
+      setAutoQuality: (autoQuality) => set({ autoQuality }),
       dismissToast: () => set({ toast: null }),
     }),
     {
       name: 'chronos-2046',
-      version: 1,
-      partialize: (s) => ({ settings: s.settings, progress: s.progress, tour: s.tour }),
+      version: 2,
+      partialize: (s) => ({
+        settings: s.settings,
+        progress: s.jury && s.juryBackup ? s.juryBackup : s.progress,
+        tour: s.jury ? false : s.tour,
+        tourStep: s.jury ? 0 : s.tourStep,
+        onboarded: s.onboarded,
+      }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<GameState>;
         return {
@@ -149,8 +204,12 @@ export const useGame = create<GameState>()(
           settings: { ...current.settings, ...(p.settings ?? {}) },
           progress: sanitizeProgress(p.progress),
           tour: p.tour === true,
+          tourStep: typeof p.tourStep === 'number' ? Math.max(0, Math.min(13, p.tourStep)) : 0,
+          onboarded: p.onboarded === true,
         };
       },
     },
   ),
 );
+
+export const useQuality = (): EffectiveQuality => useGame((s) => (s.settings.quality === 'auto' ? s.autoQuality : s.settings.quality));

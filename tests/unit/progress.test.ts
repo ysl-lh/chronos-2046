@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXHIBITS, REQUIRED_MEMORIES } from '../../src/data/exhibits';
-import { discover, emptyProgress, isPortalUnlocked, memoriesMissing, nextObjective, nextTourStop, sanitizeProgress, solve } from '../../src/store/progress';
+import { discover, emptyProgress, isPortalUnlocked, memoriesMissing, nextObjective, sanitizeProgress, solve } from '../../src/store/progress';
 
 describe('progress', () => {
   it('discovers each exhibit once', () => {
@@ -28,13 +28,6 @@ describe('progress', () => {
   it('solves quizzes idempotently', () => {
     const p = solve(solve(emptyProgress(), 'space'), 'space');
     expect(p.solved).toEqual(['space']);
-  });
-
-  it('guides the tour chronologically', () => {
-    expect(nextTourStop(emptyProgress())?.year).toBe(2007);
-    let p = emptyProgress();
-    EXHIBITS.forEach((e) => (p = discover(p, e.id).progress));
-    expect(nextTourStop(p)).toBeNull();
   });
 
   it('prefers the current wing as objective', () => {

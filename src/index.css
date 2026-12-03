@@ -32,12 +32,12 @@ html, body, #root {
     @apply border border-gold/25 bg-obsidian/80 backdrop-blur-md;
     box-shadow: 0 0 0 1px rgba(63, 184, 255, 0.06), 0 30px 80px -20px rgba(0, 0, 0, 0.9);
   }
-  .hud-label { @apply font-mono text-[10px] uppercase tracking-[0.3em] text-gold/70; }
+  .hud-label { @apply font-mono text-[11px] uppercase tracking-[0.25em] text-gold-light/85; }
   .btn-gold {
     @apply border border-gold/60 px-6 py-3 font-display text-sm uppercase tracking-[0.3em] text-gold-light transition-colors hover:bg-gold/15 disabled:opacity-40;
   }
   .btn-ghost {
-    @apply border border-white/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-holo/60 hover:text-holo-light;
+    @apply min-h-[40px] border border-white/20 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-holo/60 hover:text-holo-light;
   }
   .corner-frame { position: relative; }
   .corner-frame::before, .corner-frame::after {

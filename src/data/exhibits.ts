@@ -36,8 +36,8 @@ export const EXHIBITS: ExhibitMeta[] = [
       { label: 'Nobel Prize in Chemistry 2024 — press release', url: 'https://www.nobelprize.org/prizes/chemistry/2024/press-release/' },
     ],
   },
-  { id: 'bioprint', wing: 'health', year: 2034, kind: 'fictional', model: 'bioprint', sources: [] },
-  { id: 'nanomedic', wing: 'health', year: 2041, kind: 'fictional', model: 'nanoswarm', sources: [] },
+  { id: 'bioprint', wing: 'health', year: 2034, kind: 'fictional', model: 'bioprint', sources: [], inspiredBy: ['alphafold', 'crispr'] },
+  { id: 'nanomedic', wing: 'health', year: 2041, kind: 'fictional', model: 'nanoswarm', sources: [], inspiredBy: ['mrna'] },
 
   {
     id: 'greenwall',
@@ -70,8 +70,8 @@ export const EXHIBITS: ExhibitMeta[] = [
       { label: 'IRENA — Renewable Power Generation Costs', url: 'https://www.irena.org/Publications/2023/Aug/Renewable-Power-Generation-Costs-in-2022' },
     ],
   },
-  { id: 'sahel', wing: 'energy', year: 2031, kind: 'fictional', model: 'desalination', sources: [] },
-  { id: 'livingcity', wing: 'energy', year: 2044, kind: 'fictional', model: 'livingcity', sources: [] },
+  { id: 'sahel', wing: 'energy', year: 2031, kind: 'fictional', model: 'desalination', sources: [], inspiredBy: ['greenwall', 'solar'] },
+  { id: 'livingcity', wing: 'energy', year: 2044, kind: 'fictional', model: 'livingcity', sources: [], inspiredBy: ['solar', 'liion'] },
 
   {
     id: 'smartphone',
@@ -104,8 +104,8 @@ export const EXHIBITS: ExhibitMeta[] = [
       { label: 'Arute et al., Nature 574 (2019)', url: 'https://doi.org/10.1038/s41586-019-1666-5' },
     ],
   },
-  { id: 'robots', wing: 'technology', year: 2033, kind: 'fictional', model: 'robot', sources: [] },
-  { id: 'quantumnet', wing: 'technology', year: 2040, kind: 'fictional', model: 'quantumnet', sources: [] },
+  { id: 'robots', wing: 'technology', year: 2033, kind: 'fictional', model: 'robot', sources: [], inspiredBy: ['transformer'] },
+  { id: 'quantumnet', wing: 'technology', year: 2040, kind: 'fictional', model: 'quantumnet', sources: [], inspiredBy: ['quantum'] },
 
   {
     id: 'falcon',
@@ -138,8 +138,8 @@ export const EXHIBITS: ExhibitMeta[] = [
       { label: 'STScI — Webb Space Telescope', url: 'https://webbtelescope.org/' },
     ],
   },
-  { id: 'marsbase', wing: 'space', year: 2039, kind: 'fictional', model: 'marsbase', sources: [] },
-  { id: 'ringhabitat', wing: 'space', year: 2046, kind: 'fictional', model: 'ringhabitat', sources: [] },
+  { id: 'marsbase', wing: 'space', year: 2039, kind: 'fictional', model: 'marsbase', sources: [], inspiredBy: ['ingenuity', 'falcon'] },
+  { id: 'ringhabitat', wing: 'space', year: 2046, kind: 'fictional', model: 'ringhabitat', sources: [], inspiredBy: ['falcon', 'jwst'] },
 ];
 
 export const EXHIBIT_BY_ID: Record<string, ExhibitMeta> = Object.fromEntries(EXHIBITS.map((e) => [e.id, e]));
@@ -155,3 +155,19 @@ export const QUIZ_ANSWERS: Record<WingId, 0 | 1 | 2> = {
 
 export const TIMELINE_START = 2006;
 export const TIMELINE_END = 2046;
+
+export const TOUR_STOPS = [
+  'crispr', 'mrna', 'bioprint',
+  'greenwall', 'solar', 'sahel',
+  'transformer', 'quantum', 'quantumnet',
+  'falcon', 'jwst', 'ringhabitat',
+];
+
+export const NAV_ORDER: string[] = WINGS.flatMap((w) => EXHIBITS.filter((e) => e.wing === w).sort((a, b) => a.year - b.year).map((e) => e.id));
+
+export const QUIZ_EXHIBIT: Record<WingId, string> = { health: 'crispr', energy: 'greenwall', technology: 'transformer', space: 'ingenuity' };
+
+export const LEADS_TO: Record<string, string[]> = EXHIBITS.reduce<Record<string, string[]>>((acc, e) => {
+  for (const root of e.inspiredBy ?? []) (acc[root] ??= []).push(e.id);
+  return acc;
+}, {});
