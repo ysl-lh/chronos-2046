@@ -1,0 +1,37 @@
+# CHRONOS 2046 — The Museum of Humanity
+
+Solo entry for La Nuit de l'Info 2026. An explorable, fully procedural 3D museum covering humanity's achievements 2006–2046.
+Story: a visitor is pulled from 2026 to 2046 by a mysterious AI; on the way back their memories fade, and they recover them by discovering exhibits.
+
+## Hard requirements
+- No Blender, no external 3D models (GLTF/GLB/FBX/OBJ). All geometry, materials and textures are generated in code.
+- Historical exhibits (2006–2026) must be accurate and sourced (`src/data/exhibits.ts`). Future exhibits (2027–2046) are labelled `fictional` and the UI must show that clearly.
+- Static frontend only (Vercel). No backend, no API keys, no credentials, no personal data.
+- Educational content and accessibility features are never gated behind gameplay.
+- Sound never plays before a user gesture.
+
+## Stack
+React 18 · TypeScript · Vite 6 · three 0.170 · @react-three/fiber 8 · drei 9 · Zustand 5 · Tailwind 3 · Vitest 3 · Playwright.
+Node 18 is the local runtime, which is why Vite 6 (not 7) is used.
+
+## Architecture
+- `src/data` — exhibit metadata (`exhibits.ts`), content types, localized content packs (`content/en|fr|ar.ts`).
+- `src/i18n` — UI strings and `useT()` / `useContent()` hooks.
+- `src/store` — Zustand store (`useGame`) persisted to localStorage; pure progress logic in `progress.ts` (unit tested).
+- `src/world` — museum layout (`layout.ts`: rooms, doors, wall boxes, exhibit placements), architecture meshes, procedural textures, materials.
+- `src/exhibits` — one procedural model per `ModelKey`, pedestal/label wrapper, interaction targets.
+- `src/player` — first-person controller, collision (`collision.ts`, unit tested), pointer lock, touch input, interaction raycast.
+- `src/shaders` — portal and hologram GLSL.
+- `src/scenes` — `IntroScene` (landing portal) and `MuseumScene` (lazy-loaded).
+- `src/ui` — HUD, minimap, panels (exhibit, journal, timeline, challenges, settings, pause), accessible HTML museum, ending.
+- `src/audio` — Web Audio synthesized ambience and SFX (no audio files).
+- `tests/unit` (Vitest), `tests/e2e` (Playwright; uses `?e2e` hooks exposed on `window.__chronos`).
+
+Player position is kept in a mutable module object (`src/player/playerState.ts`) — not React state — so the minimap and HUD can read it without re-rendering.
+
+## Coding rules
+- Strict TypeScript, no `any`. Keep components small; reuse geometries/materials from `src/world/materials.ts`.
+- Minimal comments; no dead code or placeholders.
+- Commit messages in English, conventional commits. Never commit `.env`, `.vercel`, `dist`, `node_modules`.
+- Before committing: `npm run typecheck && npm run lint && npm test && npm run build`.
+- Keep `TASKS.md` and `PROGRESS.md` up to date after each milestone.
