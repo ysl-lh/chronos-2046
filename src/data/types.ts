@@ -1,6 +1,7 @@
 export type Lang = 'en' | 'fr' | 'ar';
 export type WingId = 'health' | 'energy' | 'technology' | 'space';
 export type ExhibitKind = 'historical' | 'fictional';
+export type Collection = 'permanent' | 'ephemeral' | 'curious';
 
 export type ModelKey =
   | 'dna'
@@ -22,7 +23,15 @@ export type ModelKey =
   | 'telescope'
   | 'helicopter'
   | 'marsbase'
-  | 'ringhabitat';
+  | 'ringhabitat'
+  | 'fusion'
+  | 'malaria'
+  | 'highseas'
+  | 'cathedral'
+  | 'neanderthal'
+  | 'solarplane'
+  | 'goboard'
+  | 'rover';
 
 export interface Source {
   label: string;
@@ -37,6 +46,7 @@ export interface ExhibitMeta {
   model: ModelKey;
   sources: Source[];
   inspiredBy?: string[];
+  collection?: Collection;
 }
 
 export interface ExhibitText {

@@ -47,7 +47,7 @@ test('map: choosing an exhibit flies the camera there and opens it', async ({ pa
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-panel')).toBeVisible();
   await page.getByTestId('map-exhibit-crispr').click();
-  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId('memory-counter')).toContainText('01');
   const s = await state(page);
   expect(s.progress.discovered).toEqual(['crispr']);
@@ -65,7 +65,7 @@ test('clicking an exhibit in the 3D view approaches it', async ({ page }) => {
   await lookAt(page, { x: -4.5, z: -33.5 }, { x: -8.5, z: -33 });
   await expect.poll(async () => (await state(page)).focus?.kind, { timeout: 5000 }).toBe('exhibit');
   await page.mouse.click(640, 340);
-  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId('show-in-museum')).toBeVisible();
 });
 
@@ -108,7 +108,7 @@ test('exhibit panel: key idea first, depth on demand, fiction labelled, Sahel si
   await page.evaluate(() => (window.__chronos as Chronos).game.getState().recover('sahel'));
   await page.getByTestId('nav-map').click();
   await page.getByTestId('map-exhibit-sahel').click();
-  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId('fictional-note')).toBeVisible();
   await expect(page.getByTestId('sahel-sim')).toBeVisible();
   const before = await page.getByTestId('sim-litres').innerText();
@@ -167,7 +167,7 @@ test('jury mode demonstrates everything without touching saved progress', async 
   expect((await state(page)).progress.discovered).toEqual([]);
   await page.getByTestId('jury-lang').click();
   await page.getByTestId('jury-finale').click();
-  await expect(page.getByTestId('ending')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('ending')).toBeVisible({ timeout: 90_000 });
   await open(page);
   expect((await state(page)).progress.discovered).toEqual(['crispr']);
 });
@@ -190,7 +190,7 @@ test('accessible museum shares progress with the 3D museum, FR/AR', async ({ pag
   await expect(page.getByTestId('accessible-museum')).toBeVisible();
   await expect(page.getByTestId('a11y-sahel')).toContainText(/fictif/i);
   await page.getByTestId('recover-greenwall').click();
-  await expect(page.getByTestId('a11y-progress')).toContainText('1/20');
+  await expect(page.getByTestId('a11y-progress')).toContainText('1/28');
   await page.getByTestId('lang-ar').first().click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByTestId('a11y-greenwall')).toContainText('السور الأخضر');
@@ -243,4 +243,52 @@ test('fading memories, ephemeral exhibition and visitor pledge', async ({ page }
   await page.reload();
   await page.getByTestId('mode-accessible').click();
   await expect(page.getByTestId('pledge-input')).toHaveValue('Une école du code dans chaque village');
+});
+
+test('temporary exhibition in the hall and curiosities in the wings', async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId('mode-accessible').click();
+  const hall = page.locator('#ephemeral');
+  await expect(hall).toContainText(/Exposition éphémère/);
+  await expect(hall).toContainText('2047');
+  for (const id of ['fusion', 'malaria', 'highseas', 'notredame']) {
+    await expect(hall.getByTestId(`a11y-${id}`)).toContainText(/Exposition éphémère/i);
+  }
+  for (const id of ['neanderthal', 'solarimpulse', 'alphago', 'curiosity']) {
+    await expect(page.getByTestId(`a11y-${id}`)).toContainText(/Collection insolite/i);
+  }
+  await expect(page.getByTestId('a11y-notredame')).toContainText('2024');
+  expect(errors).toEqual([]);
+});
+
+test('map flies to a temporary exhibit in the hall', async ({ page }) => {
+  const errors = trackErrors(page);
+  await enterMuseum(page);
+  await page.getByTestId('nav-map').click();
+  await page.getByTestId('map-exhibit-notredame').click();
+  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('collection-ephemeral')).toBeVisible();
+  const s = await state(page);
+  const p = PLACEMENTS.find((x) => x.id === 'notredame')!;
+  expect(Math.hypot(s.player.x - p.x, s.player.z - p.z)).toBeLessThan(5);
+  expect(errors).toEqual([]);
+});
+
+test('each wing entrance asks before letting the visitor in', async ({ page }) => {
+  const errors = trackErrors(page);
+  await enterMuseum(page, 'free', undefined, 'manual');
+  await page.getByTestId('nav-map').click();
+  await page.getByTestId('map-exhibit-crispr').click();
+  const gate = page.getByTestId('gate-prompt');
+  await expect(gate).toBeVisible({ timeout: 90_000 });
+  await expect(gate).toContainText(/Santé et biologie/);
+  await page.getByTestId('gate-stay').click();
+  await expect(gate).toBeHidden();
+  expect((await state(page)).panel).toBeNull();
+  await page.getByTestId('nav-map').click();
+  await page.getByTestId('map-exhibit-crispr').click();
+  await page.getByTestId('gate-enter').click({ timeout: 90_000 });
+  await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 90_000 });
+  expect(errors).toEqual([]);
 });

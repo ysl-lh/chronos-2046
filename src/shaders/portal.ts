@@ -28,7 +28,9 @@ void main() {
   float a = atan(p.y, p.x);
   float t = uTime * uSpeed;
   float swirl = a + 3.0 / (r + 0.25) - t * 1.4;
-  float n = noise(vec2(swirl * 1.6, r * 6.0 - t * 2.0));
+  // Noise sampled on the unit circle: continuous across the atan seam at ±π.
+  vec2 dir = vec2(cos(swirl), sin(swirl));
+  float n = noise(dir * 2.6 + vec2(r * 6.0 - t * 2.0, r * 3.0));
   float bands = 0.5 + 0.5 * sin(swirl * 6.0 + n * 4.0);
   float ring = smoothstep(0.86, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r));
   float core = 1.0 - smoothstep(0.0, 0.55 + 0.25 * uOpen, r);

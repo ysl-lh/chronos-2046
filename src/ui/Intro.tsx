@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { sfx, startAmbient, unlockAudio } from '../audio/engine';
-import { useContent, useT } from '../i18n';
+import { TOUR_IDS, TOURS, tourMinutes } from '../data/exhibits';
+import { fmt, useContent, useT } from '../i18n';
 import { goTourStep } from '../player/actions';
 import { player } from '../player/playerState';
 import { progressOf, STEPS, useLoader } from '../scenes/loader';
@@ -68,6 +69,8 @@ export function Intro() {
   const webgl = useGame((s) => s.webgl);
   const jury = useGame((s) => s.jury);
   const reduced = useGame((s) => s.settings.reducedMotion);
+  const tourId = useGame((s) => s.tourId);
+  const setTourId = useGame((s) => s.setTourId);
   const [line, setLine] = useState(0);
   const [settings, setSettings] = useState(false);
   const progress = progressOf(done);
@@ -130,7 +133,36 @@ export function Intro() {
           {!webgl && <p className="mb-3 border border-holo/40 bg-holo/10 px-3 py-2 text-sm text-holo-light">{t.webglMissing}</p>}
           <div className="space-y-2">
             <ModeButton index="01" primary tag={t.recommended} title={story > 0 && story < lastStep ? st.ui.resume : st.ui.adventure} desc={st.ui.adventureDesc} onClick={startStory} testId="mode-story" />
-            {webgl && <ModeButton index="02" title={t.modeGuided} desc={t.modeGuidedDesc} disabled={!ready} onClick={() => startMuseum('guided')} testId="mode-guided" />}
+            {webgl && (
+              <ModeButton
+                index="02"
+                title={`${t.modeGuided} · ${t.tourNames[tourId]}`}
+                desc={fmt(t.modeGuidedDesc, { n: TOURS[tourId].length, min: tourMinutes(tourId) })}
+                disabled={!ready}
+                onClick={() => startMuseum('guided')}
+                testId="mode-guided"
+              />
+            )}
+            {webgl && (
+              <fieldset className="flex flex-wrap items-center gap-1.5 ps-1" data-testid="tour-choice">
+                <legend className="sr-only">{t.chooseTour}</legend>
+                <span className="me-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white/55" aria-hidden="true">
+                  {t.chooseTour}
+                </span>
+                {TOUR_IDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={tourId === id}
+                    onClick={() => setTourId(id)}
+                    className={`min-h-[36px] border px-2.5 py-1 text-xs ${tourId === id ? 'border-gold/70 bg-gold/10 text-gold-light' : 'border-white/15 text-white/70 hover:border-white/40'}`}
+                    data-testid={`tour-${id}`}
+                  >
+                    {t.tourNames[id]}
+                  </button>
+                ))}
+              </fieldset>
+            )}
             {webgl && <ModeButton index="03" title={t.modeFree} desc={t.modeFreeDesc} disabled={!ready} onClick={() => startMuseum('free')} testId="mode-free" />}
             <ModeButton
               index={webgl ? '04' : '02'}

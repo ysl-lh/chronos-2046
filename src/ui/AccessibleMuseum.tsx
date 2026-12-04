@@ -1,17 +1,51 @@
 import { sfx, unlockAudio } from '../audio/engine';
-import { EXHIBITS, EXHIBIT_BY_ID, REQUIRED_MEMORIES, WINGS, ephemeralExhibit } from '../data/exhibits';
+import { EPHEMERAL, EXHIBITS, EXHIBIT_BY_ID, ephemeralExhibit, inWing, REQUIRED_MEMORIES, WINGS } from '../data/exhibits';
+import type { ExhibitMeta } from '../data/types';
 import { fmt, useContent, useT } from '../i18n';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame } from '../store/useGame';
-import { KindBadge, LangSwitch } from './common';
+import { CollectionBadge, KindBadge, LangSwitch } from './common';
 import { ExhibitBody, QuizBody, SettingsForm, TimelineView, WING_COLORS } from './Panels';
 import { PledgeForm } from './Pledge';
+
+function ExhibitArticle({ e }: { e: ExhibitMeta }) {
+  const t = useT();
+  const content = useContent();
+  const progress = useGame((s) => s.progress);
+  const recover = useGame((s) => s.recover);
+  const got = progress.discovered.includes(e.id);
+  return (
+    <article aria-labelledby={`ex-${e.id}`} className="border border-white/10 p-5" data-testid={`a11y-${e.id}`}>
+      <p className="font-mono text-sm text-gold/80">{e.year}</p>
+      <h3 id={`ex-${e.id}`} className="font-display text-2xl text-white" tabIndex={-1}>
+        {content.exhibits[e.id].title}
+      </h3>
+      <div className="my-3 flex flex-wrap items-center gap-3">
+        <KindBadge kind={e.kind} />
+        <CollectionBadge id={e.id} />
+        <span className="text-sm text-white/60">{content.exhibits[e.id].subtitle}</span>
+      </div>
+      <ExhibitBody id={e.id} expanded headingLevel={4} />
+      <button
+        className="btn-ghost mt-4"
+        disabled={got}
+        aria-pressed={got}
+        data-testid={`recover-${e.id}`}
+        onClick={() => {
+          unlockAudio();
+          if (recover(e.id)) sfx('memory');
+        }}
+      >
+        {got ? `◆ ${t.recovered}` : t.markRead}
+      </button>
+    </article>
+  );
+}
 
 export function AccessibleMuseum() {
   const t = useT();
   const content = useContent();
   const progress = useGame((s) => s.progress);
-  const recover = useGame((s) => s.recover);
   const setScreen = useGame((s) => s.setScreen);
   const webgl = useGame((s) => s.webgl);
   const unlocked = isPortalUnlocked(progress);
@@ -43,6 +77,11 @@ export function AccessibleMuseum() {
         </div>
         <nav aria-label={t.wingsLabel} className="mx-auto max-w-5xl px-5 pb-4">
           <ul className="flex flex-wrap gap-3 text-sm">
+            <li>
+              <a href="#ephemeral" className="text-[#8ff0dc] underline-offset-4 hover:underline">
+                {t.collection.ephemeral}
+              </a>
+            </li>
             {WINGS.map((w) => (
               <li key={w}>
                 <a href={`#wing-${w}`} className="underline-offset-4 hover:underline" style={{ color: WING_COLORS[w] }}>
@@ -99,9 +138,9 @@ export function AccessibleMuseum() {
           {!unlocked && <p className="mt-2 text-sm text-white/50">{fmt(t.portalLocked, { n: REQUIRED_MEMORIES - progress.discovered.length })}</p>}
         </section>
 
-        <section aria-labelledby="ephemeral-h" className="border border-white/10 p-5" data-testid="a11y-ephemeral">
-          <h2 id="ephemeral-h" className="font-display text-2xl text-gold-light">
-            {t.ephemeralTitle}
+        <section aria-labelledby="night-h" className="border border-white/10 p-5" data-testid="a11y-ephemeral">
+          <h2 id="night-h" className="font-display text-2xl text-gold-light">
+            {t.nightTitle}
           </h2>
           <p className="mt-2">
             <a href={`#ex-${ephemeral}`} className="text-lg text-white underline underline-offset-4">
@@ -120,6 +159,22 @@ export function AccessibleMuseum() {
           <PledgeForm />
         </section>
 
+        <section id="ephemeral" aria-labelledby="ephemeral-h">
+          <h2 id="ephemeral-h" className="font-display text-3xl text-[#8ff0dc]">
+            {t.ephemeralTitle}
+          </h2>
+          <p className="text-white/70">{t.ephemeralDates}</p>
+          <p className="mb-6 text-white/60">{t.ephemeralNote}</p>
+          <div className="space-y-8">
+            {EPHEMERAL.map((e) => (
+              <ExhibitArticle key={e.id} e={e} />
+            ))}
+          </div>
+          <p className="mt-8 text-white/60">
+            <strong className="text-[#8ff0dc]">{t.curiousTitle}.</strong> {t.curiousNote}
+          </p>
+        </section>
+
         {WINGS.map((w) => (
           <section key={w} id={`wing-${w}`} aria-labelledby={`wing-${w}-h`}>
             <h2 id={`wing-${w}-h`} className="font-display text-3xl" style={{ color: WING_COLORS[w] }}>
@@ -127,34 +182,9 @@ export function AccessibleMuseum() {
             </h2>
             <p className="mb-6 text-white/60">{content.wings[w].tagline}</p>
             <div className="space-y-8">
-              {EXHIBITS.filter((e) => e.wing === w).map((e) => {
-                const got = progress.discovered.includes(e.id);
-                return (
-                  <article key={e.id} aria-labelledby={`ex-${e.id}`} className="border border-white/10 p-5" data-testid={`a11y-${e.id}`}>
-                    <p className="font-mono text-sm text-gold/80">{e.year}</p>
-                    <h3 id={`ex-${e.id}`} className="font-display text-2xl text-white" tabIndex={-1}>
-                      {content.exhibits[e.id].title}
-                    </h3>
-                    <div className="my-3 flex flex-wrap items-center gap-3">
-                      <KindBadge kind={e.kind} />
-                      <span className="text-sm text-white/60">{content.exhibits[e.id].subtitle}</span>
-                    </div>
-                    <ExhibitBody id={e.id} expanded headingLevel={4} />
-                    <button
-                      className="btn-ghost mt-4"
-                      disabled={got}
-                      aria-pressed={got}
-                      data-testid={`recover-${e.id}`}
-                      onClick={() => {
-                        unlockAudio();
-                        if (recover(e.id)) sfx('memory');
-                      }}
-                    >
-                      {got ? `◆ ${t.recovered}` : t.markRead}
-                    </button>
-                  </article>
-                );
-              })}
+              {inWing(w).map((e) => (
+                <ExhibitArticle key={e.id} e={e} />
+              ))}
             </div>
           </section>
         ))}

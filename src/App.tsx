@@ -5,6 +5,7 @@ import { player } from './player/playerState';
 import { isPortalUnlocked } from './store/progress';
 import { loadMuseum, startLoading, useLoader } from './scenes/loader';
 import { useGame } from './store/useGame';
+import { PLACEMENTS } from './world/layout';
 import { AccessibleMuseum } from './ui/AccessibleMuseum';
 import { Ending } from './ui/Ending';
 import { Hud } from './ui/Hud';
@@ -58,7 +59,7 @@ export default function App() {
     useGame.getState().setWebgl(ok);
     startLoading(ok);
     const params = new URLSearchParams(window.location.search);
-    if (params.has('e2e')) window.__chronos = { game: useGame, player, loader: useLoader, isPortalUnlocked };
+    if (params.has('e2e')) window.__chronos = { game: useGame, player, loader: useLoader, isPortalUnlocked, placements: PLACEMENTS };
     if (params.has('jury')) useGame.getState().enterJury();
   }, []);
 

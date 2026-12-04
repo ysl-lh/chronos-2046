@@ -6,7 +6,7 @@ import { useGame } from '../store/useGame';
 import { EYE_HEIGHT, PORTAL, SPAWN, roomAt } from '../world/layout';
 import { interact, openPanelFromGame } from './actions';
 import { isWalkable, step } from './collision';
-import { cancelNav, isNavigating, updateNav } from './navigation';
+import { askGate, cancelNav, isNavigating, updateNav } from './navigation';
 import { input, player } from './playerState';
 import { registerLockTarget, requestLock } from './pointerLock';
 
@@ -191,9 +191,16 @@ export function FirstPerson() {
           const sin = Math.sin(player.yaw);
           const cos = Math.cos(player.yaw);
           const next = step({ x: player.x, z: player.z }, { x: (-sin * fwd + cos * strafe) * speed * dt, z: (-cos * fwd - sin * strafe) * speed * dt });
-          player.x = next.x;
-          player.z = next.z;
-          bob.current += dt * speed * 1.6;
+          // Walking into a wing waits at its threshold until the visitor agrees to enter.
+          const into = roomAt(next.x, next.z)?.wing ?? null;
+          const from = roomAt(player.x, player.z)?.wing ?? null;
+          if (into && into !== from && s.gateOpen !== into) {
+            if (!s.gate) askGate(into);
+          } else {
+            player.x = next.x;
+            player.z = next.z;
+            bob.current += dt * speed * 1.6;
+          }
         }
       }
       input.lookX = input.lookY = 0;
@@ -217,6 +224,8 @@ export function FirstPerson() {
     if (frame.current % 3 === 0) {
       const room = roomAt(player.x, player.z);
       s.setCurrentWing(room?.wing ?? null);
+      if (room?.id === 'lobby') s.setGateOpen(null);
+      else if (room?.wing && room.wing !== s.gateOpen) s.setGateOpen(room.wing);
       if (!exploring() || navigating) {
         if (navigating) s.setFocus(null);
         return;

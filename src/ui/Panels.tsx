@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sfx } from '../audio/engine';
-import { EXHIBITS, EXHIBIT_BY_ID, LEADS_TO, QUIZ_ANSWERS, QUIZ_EXHIBIT, REQUIRED_MEMORIES, TIMELINE_END, TIMELINE_START, WINGS } from '../data/exhibits';
-import type { WingId } from '../data/types';
-import { fmt, useContent, useT } from '../i18n';
-import { TOUR } from '../data/tour';
+import { canSpeak, speak, stopSpeaking } from '../audio/speech';
+import { EPHEMERAL, EXHIBITS, EXHIBIT_BY_ID, inWing, LEADS_TO, QUIZ_ANSWERS, QUIZ_EXHIBIT, REQUIRED_MEMORIES, TIMELINE_END, TIMELINE_START, WINGS } from '../data/exhibits';
+import type { ExhibitMeta, WingId } from '../data/types';
+import { fmt, useContent, useLang, useT } from '../i18n';
+import { tourOf } from '../data/tour';
 import { closeAllPanels, goTourStep, showInMuseum } from '../player/actions';
 import { player } from '../player/playerState';
 import { releaseLock, requestLock } from '../player/pointerLock';
@@ -17,7 +18,7 @@ import { wingProgress } from '../store/progress';
 import { useGame, type Quality } from '../store/useGame';
 import { LangSwitch } from './common';
 import { SPAWN } from '../world/layout';
-import { closeAndResume, Icon, KindBadge, Modal, Segmented, Toggle } from './common';
+import { closeAndResume, CollectionBadge, Icon, KindBadge, Modal, Segmented, Toggle } from './common';
 
 export const WING_COLORS: Record<WingId, string> = {
   health: '#3fe0c0',
@@ -27,9 +28,9 @@ export const WING_COLORS: Record<WingId, string> = {
 };
 
 function continueTour() {
-  const { tourStep } = useGame.getState();
+  const { tourStep, tourId } = useGame.getState();
   closeAllPanels();
-  goTourStep(Math.min(TOUR.length - 1, tourStep + 1));
+  goTourStep(Math.min(tourOf(tourId).length - 1, tourStep + 1));
 }
 
 function Related({ ids, title }: { ids: string[]; title: string }) {
@@ -89,6 +90,33 @@ function MemoryAnchor({ id }: { id: string }) {
   );
 }
 
+function ListenButton({ id }: { id: string }) {
+  const t = useT();
+  const lang = useLang();
+  const text = useContent().exhibits[id];
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => {
+    setSpeaking(false);
+    stopSpeaking();
+    return stopSpeaking;
+  }, [id, lang]);
+  if (!canSpeak()) return null;
+  const toggle = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    speak([text.title, text.subtitle, text.achievement, text.impact, text.problem].join('. '), lang, () => setSpeaking(false));
+  };
+  return (
+    <button type="button" className="btn-ghost flex min-h-[44px] items-center gap-2 !py-2 text-xs" onClick={toggle} aria-pressed={speaking} data-testid="listen">
+      <span aria-hidden="true">{speaking ? '■' : '▶'}</span> {speaking ? t.listenStop : t.listen}
+    </button>
+  );
+}
+
 export function ExhibitBody({ id, expanded = false, headingLevel = 3 }: { id: string; expanded?: boolean; headingLevel?: 3 | 4 }) {
   const meta = EXHIBIT_BY_ID[id];
   const text = useContent().exhibits[id];
@@ -104,6 +132,7 @@ export function ExhibitBody({ id, expanded = false, headingLevel = 3 }: { id: st
         </p>
       )}
       <MemoryAnchor id={id} />
+      <ListenButton id={id} />
       <section>
         <H className="hud-label mb-1">{t.keyIdea}</H>
         <p className="text-lg leading-snug text-white">{text.achievement}</p>
@@ -167,9 +196,10 @@ function ExhibitPanel() {
     </div>
   );
   return (
-    <Modal title={text.title} label={`${meta.year} · ${content.wings[meta.wing].name}`} testId="exhibit-panel" footer={footer}>
+    <Modal title={text.title} label={`${meta.year} · ${meta.collection === 'ephemeral' ? t.collection.ephemeral : content.wings[meta.wing].name}`} testId="exhibit-panel" footer={footer}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <KindBadge kind={meta.kind} />
+        <CollectionBadge id={id} />
         <span className="text-sm text-white/70">{text.subtitle}</span>
       </div>
       <ExhibitBody id={id} />
@@ -177,17 +207,60 @@ function ExhibitPanel() {
   );
 }
 
-function JournalPanel() {
+function JournalItems({ list }: { list: ExhibitMeta[] }) {
   const t = useT();
   const content = useContent();
   const progress = useGame((s) => s.progress);
   const openExhibit = useGame((s) => s.openExhibit);
+  return (
+    <>
+    {list.map((e) => {
+      const got = progress.discovered.includes(e.id);
+      return (
+        <li key={e.id}>
+          <button
+            className={`w-full border px-3 py-2 text-start transition-colors hover:border-gold/50 ${got ? 'border-gold/30 bg-gold/5' : 'border-white/10'}`}
+            onClick={() => openExhibit(e.id, { discover: false })}
+          >
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-sm text-white/90">
+                <span className="me-2 font-mono text-xs text-gold/70">{e.year}</span>
+                {content.exhibits[e.id].title}
+              </span>
+              <span className={`text-xs ${got ? 'text-gold-light' : 'text-white/55'}`} aria-label={got ? t.recovered : t.notRecovered}>
+                {got ? '◆' : '◇'}
+              </span>
+            </span>
+            {got && <span className="mt-1 block font-display text-xs italic text-gold-light/80">{content.exhibits[e.id].memory}</span>}
+          </button>
+        </li>
+      );
+    })}
+    </>
+  );
+}
+
+function JournalPanel() {
+  const t = useT();
+  const content = useContent();
+  const progress = useGame((s) => s.progress);
   return (
     <Modal title={t.journal} label={`${t.memories} · ${progress.discovered.length}/${EXHIBITS.length}`} wide testId="journal-panel">
       <div className="mb-5 h-1 w-full bg-white/10">
         <div className="h-full bg-gradient-to-r from-gold-dim to-gold-light transition-all" style={{ width: `${(progress.discovered.length / EXHIBITS.length) * 100}%` }} />
       </div>
       <div className="grid gap-6 md:grid-cols-2">
+        <section className="md:col-span-2">
+          <h3 className="mb-2 flex items-baseline justify-between font-display text-lg text-[#8ff0dc]">
+            {t.collection.ephemeral} · 2022–2026
+            <span className="font-mono text-xs text-white/50">
+              {EPHEMERAL.filter((e) => progress.discovered.includes(e.id)).length}/{EPHEMERAL.length}
+            </span>
+          </h3>
+          <ul className="grid gap-2 md:grid-cols-2">
+            <JournalItems list={EPHEMERAL} />
+          </ul>
+        </section>
         {WINGS.map((w) => {
           const wp = wingProgress(progress, w);
           return (
@@ -199,28 +272,7 @@ function JournalPanel() {
                 </span>
               </h3>
               <ul className="space-y-2">
-                {EXHIBITS.filter((e) => e.wing === w).map((e) => {
-                  const got = progress.discovered.includes(e.id);
-                  return (
-                    <li key={e.id}>
-                      <button
-                        className={`w-full border px-3 py-2 text-start transition-colors hover:border-gold/50 ${got ? 'border-gold/30 bg-gold/5' : 'border-white/10'}`}
-                        onClick={() => openExhibit(e.id, { discover: false })}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="text-sm text-white/90">
-                            <span className="me-2 font-mono text-xs text-gold/70">{e.year}</span>
-                            {content.exhibits[e.id].title}
-                          </span>
-                          <span className={`text-xs ${got ? 'text-gold-light' : 'text-white/55'}`} aria-label={got ? t.recovered : t.notRecovered}>
-                            {got ? '◆' : '◇'}
-                          </span>
-                        </span>
-                        {got && <span className="mt-1 block font-display text-xs italic text-gold-light/80">{content.exhibits[e.id].memory}</span>}
-                      </button>
-                    </li>
-                  );
-                })}
+                <JournalItems list={inWing(w)} />
               </ul>
             </section>
           );

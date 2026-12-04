@@ -1,10 +1,10 @@
 import { sfx } from '../audio/engine';
 import { NAV_ORDER } from '../data/exhibits';
-import { TOUR } from '../data/tour';
+import { tourOf } from '../data/tour';
 import type { WingId } from '../data/types';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame, type Focus } from '../store/useGame';
-import { exhibitView, flyTo, lobbyView, portalView, quizView, wingView } from './navigation';
+import { exhibitView, flyThroughGate, flyTo, lobbyView, portalView, quizView, wingView } from './navigation';
 import { releaseLock } from './pointerLock';
 
 const idle = () => {
@@ -34,7 +34,7 @@ export function approachExhibit(id: string) {
   releaseLock();
   const s = useGame.getState();
   s.setNavIndex(NAV_ORDER.indexOf(id));
-  if (!flyTo(exhibitView(id), () => openExhibitNow(id))) openExhibitNow(id);
+  if (!flyThroughGate(exhibitView(id), () => openExhibitNow(id))) openExhibitNow(id);
 }
 
 export function approachQuiz(wing: WingId) {
@@ -44,7 +44,7 @@ export function approachQuiz(wing: WingId) {
     useGame.getState().openQuiz(wing);
     sfx('open');
   };
-  if (!flyTo(quizView(wing), open)) open();
+  if (!flyThroughGate(quizView(wing), open)) open();
 }
 
 export function goToPoint(x: number, z: number) {
@@ -61,7 +61,7 @@ export function goLobby() {
 export function goWing(wing: WingId) {
   if (!idle()) return;
   closeAllPanels();
-  flyTo(wingView(wing));
+  flyThroughGate(wingView(wing));
 }
 
 export function goPortalView() {
@@ -94,8 +94,9 @@ export function crossPortal() {
 
 export function goTourStep(i: number) {
   const s = useGame.getState();
-  const step = Math.max(0, Math.min(TOUR.length - 1, i));
-  const def = TOUR[step];
+  const tour = tourOf(s.tourId);
+  const step = Math.max(0, Math.min(tour.length - 1, i));
+  const def = tour[step];
   releaseLock();
   closeAllPanels();
   s.setTour(true, step);
@@ -103,7 +104,7 @@ export function goTourStep(i: number) {
   if (def.kind === 'exhibit') {
     const id = def.id;
     s.setNavIndex(NAV_ORDER.indexOf(id));
-    flyTo(exhibitView(id), () => {
+    flyThroughGate(exhibitView(id), () => {
       const isNew = useGame.getState().recover(id);
       sfx(isNew ? 'memory' : 'open');
     });
@@ -127,5 +128,5 @@ export function showInMuseum(id: string) {
   closeAllPanels();
   if (!idle()) return;
   useGame.getState().setNavIndex(NAV_ORDER.indexOf(id));
-  flyTo(exhibitView(id));
+  flyThroughGate(exhibitView(id));
 }

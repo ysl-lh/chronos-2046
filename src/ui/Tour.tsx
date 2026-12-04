@@ -1,10 +1,10 @@
-import { EXHIBIT_BY_ID } from '../data/exhibits';
-import { TOUR } from '../data/tour';
+import { EXHIBIT_BY_ID, TOURS } from '../data/exhibits';
+import { tourOf } from '../data/tour';
 import { fmt, useContent, useT } from '../i18n';
 import { crossPortal, goTourStep, openExhibitNow } from '../player/actions';
 import { isPortalUnlocked, memoriesMissing } from '../store/progress';
 import { useGame } from '../store/useGame';
-import { Icon, KindBadge } from './common';
+import { CollectionBadge, Icon, KindBadge } from './common';
 
 export function TourCard() {
   const t = useT();
@@ -12,8 +12,10 @@ export function TourCard() {
   const step = useGame((s) => s.tourStep);
   const progress = useGame((s) => s.progress);
   const setTour = useGame((s) => s.setTour);
-  const def = TOUR[step];
-  const last = step === TOUR.length - 1;
+  const tourId = useGame((s) => s.tourId);
+  const steps = tourOf(tourId);
+  const def = steps[step] ?? steps[0];
+  const last = step === steps.length - 1;
   const unlocked = isPortalUnlocked(progress);
   const meta = def.kind === 'exhibit' ? EXHIBIT_BY_ID[def.id] : null;
   const text = def.kind === 'exhibit' ? content.exhibits[def.id] : null;
@@ -26,10 +28,10 @@ export function TourCard() {
     >
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
         <p className="hud-label" data-testid="tour-step">
-          {fmt(t.tourStepOf, { n: step + 1, total: TOUR.length })}
+          {fmt(t.tourStepOf, { n: step + 1, total: steps.length })}
         </p>
         <div className="hidden flex-1 gap-0.5 sm:flex" aria-hidden="true">
-          {TOUR.map((_, i) => (
+          {steps.map((_, i) => (
             <span key={i} className={`h-0.5 flex-1 ${i <= step ? 'bg-gold' : 'bg-white/15'}`} />
           ))}
         </div>
@@ -42,7 +44,8 @@ export function TourCard() {
         {def.kind === 'welcome' && (
           <>
             <h2 className="font-display text-xl text-gold-light">{t.tourWelcomeTitle}</h2>
-            <p className="mt-1 text-[15px] leading-snug text-white/85">{t.tourWelcomeText}</p>
+            <p className="hud-label mt-1">{t.tourNames[tourId]}</p>
+            <p className="mt-1 text-[15px] leading-snug text-white/85">{fmt(t.tourWelcomeText, { n: TOURS[tourId].length })}</p>
           </>
         )}
         {def.kind === 'finale' && (
@@ -54,11 +57,12 @@ export function TourCard() {
         {meta && text && (
           <>
             <p className="font-mono text-xs text-gold/80">
-              {meta.year} · {content.wings[meta.wing].name}
+              {meta.year} · {meta.collection === 'ephemeral' ? t.collection.ephemeral : content.wings[meta.wing].name}
             </p>
             <h2 className="mt-0.5 font-display text-xl text-white">{text.title}</h2>
-            <div className="mt-1.5">
+            <div className="mt-1.5 flex flex-wrap gap-2">
               <KindBadge kind={meta.kind} />
+              <CollectionBadge id={meta.id} />
             </div>
             <p className="mt-2 text-[15px] leading-snug text-white/85">{text.achievement}</p>
           </>

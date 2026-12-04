@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { sfx } from '../audio/engine';
+import { collectionOf } from '../data/exhibits';
 import type { ExhibitKind } from '../data/types';
 import { useT } from '../i18n';
 import { requestLock } from '../player/pointerLock';
@@ -91,6 +92,17 @@ export function KindBadge({ kind }: { kind: ExhibitKind }) {
     <span className="inline-flex items-center gap-1 border border-holo/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-holo-light">◇ {t.fictional}</span>
   ) : (
     <span className="inline-flex items-center gap-1 border border-gold/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-gold-light">◆ {t.historical}</span>
+  );
+}
+
+export function CollectionBadge({ id }: { id: string }) {
+  const t = useT();
+  const c = collectionOf(id);
+  if (c === 'permanent') return null;
+  return (
+    <span className="inline-flex items-center gap-1 border border-[#3fe0c0]/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8ff0dc]" data-testid={`collection-${c}`}>
+      {c === 'ephemeral' ? '◷' : '✦'} {t.collection[c]}
+    </span>
   );
 }
 

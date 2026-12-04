@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { TOURS, type TourId } from '../data/exhibits';
 import type { Lang, WingId } from '../data/types';
 import { sanitizePledge } from './memory';
 import { discover, emptyProgress, sanitizeProgress, solve, type Progress } from './progress';
@@ -40,8 +41,13 @@ interface GameState {
   focus: Focus;
   hover: Focus;
   currentWing: WingId | null;
+  /** Wing whose entrance is asking the visitor for confirmation. */
+  gate: WingId | null;
+  /** Wing the visitor agreed to enter; asked again after returning to the hall. */
+  gateOpen: WingId | null;
   tour: boolean;
   tourStep: number;
+  tourId: TourId;
   navIndex: number;
   navBusy: boolean;
   onboarded: boolean;
@@ -74,8 +80,11 @@ interface GameState {
   setFocus: (f: Focus) => void;
   setHover: (f: Focus) => void;
   setCurrentWing: (w: WingId | null) => void;
+  setGate: (w: WingId | null) => void;
+  setGateOpen: (w: WingId | null) => void;
   setTour: (on: boolean, step?: number) => void;
   setTourStep: (n: number) => void;
+  setTourId: (id: TourId) => void;
   setNavIndex: (n: number) => void;
   setNavBusy: (b: boolean) => void;
   setOnboarded: () => void;
@@ -130,8 +139,11 @@ export const useGame = create<GameState>()(
       focus: null,
       hover: null,
       currentWing: null,
+      gate: null,
+      gateOpen: null,
       tour: false,
       tourStep: 0,
+      tourId: 'grand',
       navIndex: -1,
       navBusy: false,
       onboarded: false,
@@ -180,11 +192,18 @@ export const useGame = create<GameState>()(
       setHover: (hover) => {
         if (JSON.stringify(get().hover) !== JSON.stringify(hover)) set({ hover });
       },
+      setGate: (gate) => {
+        if (get().gate !== gate) set({ gate });
+      },
+      setGateOpen: (gateOpen) => {
+        if (get().gateOpen !== gateOpen) set({ gateOpen });
+      },
       setCurrentWing: (currentWing) => {
         if (get().currentWing !== currentWing) set({ currentWing });
       },
       setTour: (tour, step) => set((s) => ({ tour, tourStep: step ?? s.tourStep })),
       setTourStep: (tourStep) => set({ tourStep }),
+      setTourId: (tourId) => set((s) => (s.tourId === tourId ? {} : { tourId, tourStep: 0, tour: false })),
       setNavIndex: (navIndex) => set({ navIndex }),
       setNavBusy: (navBusy) => {
         if (get().navBusy !== navBusy) set({ navBusy });
@@ -227,6 +246,7 @@ export const useGame = create<GameState>()(
         pledge: s.jury ? (s.pledgeBackup ?? '') : s.pledge,
         tour: s.jury ? false : s.tour,
         tourStep: s.jury ? 0 : s.tourStep,
+        tourId: s.tourId,
         onboarded: s.onboarded,
       }),
       merge: (persisted, current) => {
@@ -237,7 +257,8 @@ export const useGame = create<GameState>()(
           progress: sanitizeProgress(p.progress),
           pledge: sanitizePledge(p.pledge),
           tour: p.tour === true,
-          tourStep: typeof p.tourStep === 'number' ? Math.max(0, Math.min(13, p.tourStep)) : 0,
+          tourId: p.tourId && p.tourId in TOURS ? p.tourId : 'grand',
+          tourStep: typeof p.tourStep === 'number' ? Math.max(0, Math.min(TOURS[p.tourId && p.tourId in TOURS ? p.tourId : 'grand'].length + 1, p.tourStep)) : 0,
           onboarded: p.onboarded === true,
         };
       },

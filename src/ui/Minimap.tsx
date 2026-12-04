@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { WINGS } from '../data/exhibits';
 import { useLang, useT } from '../i18n';
 import { player } from '../player/playerState';
-import { TOUR } from '../data/tour';
+import { tourOf } from '../data/tour';
 import { openPanelFromGame } from '../player/actions';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame } from '../store/useGame';
@@ -59,7 +59,7 @@ export function Minimap({ size = 170 }: { size?: number }) {
         ctx.restore();
       }
       if (s.tour) {
-        const def = TOUR[s.tourStep];
+        const def = tourOf(s.tourId)[s.tourStep];
         const target = def.kind === 'exhibit' ? PLACEMENTS.find((p) => p.id === def.id) : def.kind === 'finale' ? { x: 0, z: 0 } : null;
         if (target) {
           ctx.beginPath();

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { WingId } from '../data/types';
 import { signTexture } from '../exhibits/label';
 import { useMotion } from '../exhibits/models';
-import { useContent, useLang } from '../i18n';
+import { useContent, useLang, useT } from '../i18n';
 import { goToPoint } from '../player/actions';
 import { useGame, useQuality, type EffectiveQuality } from '../store/useGame';
 import { useCull } from '../utils/cull';
@@ -169,6 +169,18 @@ function LobbyArchitecture({ quality }: { quality: EffectiveQuality }) {
         })}
       </group>
     </group>
+  );
+}
+
+function EphemeralSign() {
+  const t = useT();
+  const lang = useLang();
+  useGame((st) => st.fontsRev);
+  const tex = signTexture(t.collection.ephemeral, `${t.ephemeralDates}`, '#8ff0dc', lang === 'ar');
+  return (
+    <mesh geometry={G.plane()} position={[0, 0.34, 4.35]} rotation-x={-Math.PI / 2 + 0.35} scale={[4, 0.62, 1]}>
+      <meshBasicMaterial map={tex} transparent toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -344,6 +356,7 @@ export function Architecture() {
       <Walls />
       <LobbyArchitecture quality={quality} />
       <EntranceArches />
+      <EphemeralSign />
       {(Object.keys(WING_DIRS) as WingId[]).map((w) => (
         <WingDecor key={w} wing={w} />
       ))}

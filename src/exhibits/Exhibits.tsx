@@ -2,10 +2,10 @@ import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Portal } from '../components/Portal';
-import { EXHIBIT_BY_ID, ephemeralExhibit } from '../data/exhibits';
+import { collectionOf, EXHIBIT_BY_ID, ephemeralExhibit } from '../data/exhibits';
 import type { WingId } from '../data/types';
 import { useContent, useLang, useT } from '../i18n';
-import { TOUR } from '../data/tour';
+import { tourOf } from '../data/tour';
 import { approachExhibit, approachQuiz, crossPortal } from '../player/actions';
 import { useCull } from '../utils/cull';
 import { haze, scramble, stability } from '../store/memory';
@@ -65,7 +65,9 @@ const Stand = memo(function Stand({ p, discovered, focused, stab, fade }: { p: P
   const theme = THEMES[p.wing];
   useGame((st) => st.fontsRev);
   const title = content.exhibits[p.id].title;
-  const tex = labelTexture(p.id + lang, fade ? scramble(title, (1 - stab) * 0.45) : title, meta.year, fictional ? t.fictional : t.historical, fictional, lang === 'ar');
+  const c = collectionOf(p.id);
+  const kindLabel = c === 'permanent' ? (fictional ? t.fictional : t.historical) : t.collection[c];
+  const tex = labelTexture(p.id + lang, fade ? scramble(title, (1 - stab) * 0.45) : title, meta.year, kindLabel, fictional, lang === 'ar');
   const phase = useMemo(() => (p.x * 13.1 + p.z * 7.7) % 6.28, [p.x, p.z]);
   const veil = useMemo(
     () => (fictional ? new THREE.MeshBasicMaterial({ map: noiseTexture(), color: '#a9bcd8', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }) : null),
@@ -215,7 +217,7 @@ function LobbyPlaques() {
       <Plaque
         at="ephemeral"
         accent={meta.kind === 'fictional' ? '#7fd4ff' : '#f3cf7a'}
-        text={{ heading: t.ephemeralTitle, title: content.exhibits[id].title, sub: content.exhibits[id].subtitle, caption: `${meta.year} · ${meta.kind === 'fictional' ? t.fictional : t.historical}`, body: t.ephemeralHint }}
+        text={{ heading: t.nightTitle, title: content.exhibits[id].title, sub: content.exhibits[id].subtitle, caption: `${meta.year} · ${meta.kind === 'fictional' ? t.fictional : t.historical}`, body: t.nightHint }}
         hover={{ kind: 'exhibit', id }}
         onSelect={() => approachExhibit(id)}
       />
@@ -232,8 +234,9 @@ export function Exhibits() {
   const tour = useGame((s) => s.tour);
   const tourStep = useGame((s) => s.tourStep);
   const fade = useGame((s) => s.settings.memoryFade);
+  const tourId = useGame((s) => s.tourId);
   const unlocked = isPortalUnlocked(progress);
-  const def = tour ? TOUR[tourStep] : null;
+  const def = tour ? tourOf(tourId)[tourStep] : null;
   const target = def?.kind === 'exhibit' ? PLACEMENTS.find((p) => p.id === def.id) : null;
   const lit = (kind: string, key?: string) => (focus?.kind === kind && (focus as { id?: string; wing?: string }).id === key) || (hover?.kind === kind && (hover as { id?: string; wing?: string }).id === key);
   return (

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { EXHIBITS, EXHIBIT_BY_ID, LEADS_TO, REQUIRED_MEMORIES } from '../data/exhibits';
+import { useEffect, useRef, useState } from 'react';
+import { collectionOf, EXHIBITS, EXHIBIT_BY_ID, inWing, LEADS_TO, REQUIRED_MEMORIES } from '../data/exhibits';
+import type { WingId } from '../data/types';
 import { fmt, useContent, useT } from '../i18n';
 import { goLobby, openPanelFromGame, stepExhibit } from '../player/actions';
+import { answerGate } from '../player/navigation';
 import { isTouchDevice } from '../player/pointerLock';
 import { futureMemory } from '../store/memory';
 import { isPortalUnlocked, memoriesMissing, nextObjective } from '../store/progress';
@@ -29,7 +31,8 @@ function FocusPrompt() {
   if (f.kind === 'exhibit') {
     const meta = EXHIBIT_BY_ID[f.id];
     title = content.exhibits[f.id].title;
-    sub = `${meta.year} · ${meta.kind === 'fictional' ? t.fictional : t.historical}`;
+    const c = collectionOf(f.id);
+    sub = `${meta.year} · ${meta.kind === 'fictional' ? t.fictional : t.historical}${c === 'permanent' ? '' : ` · ${t.collection[c]}`}`;
   } else if (f.kind === 'quiz') {
     title = t.quizTerminal;
     sub = content.wings[f.wing].name;
@@ -196,6 +199,61 @@ function NavBar() {
   );
 }
 
+function wingSummary(w: WingId) {
+  const list = inWing(w);
+  const years = (kind: 'historical' | 'fictional') => {
+    const y = list.filter((e) => e.kind === kind && e.collection !== 'curious').map((e) => e.year);
+    return y.length ? `${Math.min(...y)}–${Math.max(...y)}` : '';
+  };
+  return { real: years('historical'), future: years('fictional'), curious: list.filter((e) => e.collection === 'curious').length };
+}
+
+/** Asks the visitor, at each wing entrance, whether they want to go in. */
+function GatePrompt() {
+  const t = useT();
+  const content = useContent();
+  const gate = useGame((s) => s.gate);
+  const enterRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (gate) enterRef.current?.focus();
+  }, [gate]);
+  if (!gate) return null;
+  const sum = wingSummary(gate);
+  const color = WING_COLORS[gate];
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[18%] z-40 flex justify-center px-4">
+      <section
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="gate-title"
+        className="anim-fade-up pointer-events-auto w-full max-w-lg border-y px-6 py-5 text-center backdrop-blur-sm"
+        style={{ borderColor: `${color}99`, background: 'rgba(5,6,10,0.85)' }}
+        data-testid="gate-prompt"
+      >
+        <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-white/60">{t.gateAsk}</p>
+        <h2 id="gate-title" className="mt-1 font-display text-2xl sm:text-3xl" style={{ color }}>
+          {content.wings[gate].name}
+          {t.gateQ}
+        </h2>
+        <p className="mt-1 text-sm italic text-white/75">{content.wings[gate].tagline}</p>
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.15em] text-white/70">
+          <span className="text-gold-light">◆ {fmt(t.gateReal, { years: sum.real })}</span>
+          {sum.future && <span className="ms-3 text-holo-light">◇ {fmt(t.gateFuture, { years: sum.future })}</span>}
+          {sum.curious > 0 && <span className="ms-3 text-[#8ff0dc]">✦ {t.collection.curious}</span>}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <button ref={enterRef} className="btn-gold min-h-[44px] min-w-[8rem]" onClick={() => answerGate(true)} data-testid="gate-enter">
+            {t.gateEnterBtn}
+          </button>
+          <button className="btn-ghost min-h-[44px]" onClick={() => answerGate(false)} data-testid="gate-stay">
+            {t.gateStay}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function Hud() {
   const t = useT();
   const locked = useGame((s) => s.locked);
@@ -217,6 +275,7 @@ export function Hud() {
       <div className="absolute start-3 top-3 sm:start-6 sm:top-5">
         <Objective />
       </div>
+      <GatePrompt />
       <div className="absolute end-3 top-3 flex flex-col items-end gap-2 sm:end-6 sm:top-5">
         <div className="flex items-center gap-2">
           <MemoryCounter />

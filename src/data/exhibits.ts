@@ -1,4 +1,4 @@
-import type { ExhibitMeta, WingId } from './types';
+import type { Collection, ExhibitMeta, WingId } from './types';
 
 export const WINGS: WingId[] = ['health', 'energy', 'technology', 'space'];
 
@@ -140,7 +140,101 @@ export const EXHIBITS: ExhibitMeta[] = [
   },
   { id: 'marsbase', wing: 'space', year: 2039, kind: 'fictional', model: 'marsbase', sources: [], inspiredBy: ['ingenuity', 'falcon'] },
   { id: 'ringhabitat', wing: 'space', year: 2046, kind: 'fictional', model: 'ringhabitat', sources: [], inspiredBy: ['falcon', 'jwst'] },
+
+  {
+    id: 'neanderthal',
+    wing: 'health',
+    year: 2010,
+    kind: 'historical',
+    model: 'neanderthal',
+    collection: 'curious',
+    sources: [
+      { label: 'Green et al., Science 328 (2010)', url: 'https://doi.org/10.1126/science.1188021' },
+      { label: 'Nobel Prize in Physiology or Medicine 2022 — press release', url: 'https://www.nobelprize.org/prizes/medicine/2022/press-release/' },
+    ],
+  },
+  {
+    id: 'solarimpulse',
+    wing: 'energy',
+    year: 2016,
+    kind: 'historical',
+    model: 'solarplane',
+    collection: 'curious',
+    sources: [{ label: 'Solar Impulse — Around the world', url: 'https://aroundtheworld.solarimpulse.com/' }],
+  },
+  {
+    id: 'alphago',
+    wing: 'technology',
+    year: 2016,
+    kind: 'historical',
+    model: 'goboard',
+    collection: 'curious',
+    sources: [
+      { label: 'Google DeepMind — AlphaGo', url: 'https://deepmind.google/research/breakthroughs/alphago/' },
+      { label: 'Silver et al., Nature 529 (2016)', url: 'https://doi.org/10.1038/nature16961' },
+    ],
+  },
+  {
+    id: 'curiosity',
+    wing: 'space',
+    year: 2013,
+    kind: 'historical',
+    model: 'rover',
+    collection: 'curious',
+    sources: [{ label: 'NASA — Curiosity rover', url: 'https://science.nasa.gov/mission/msl-curiosity/' }],
+  },
+
+  {
+    id: 'fusion',
+    wing: 'energy',
+    year: 2022,
+    kind: 'historical',
+    model: 'fusion',
+    collection: 'ephemeral',
+    sources: [
+      { label: 'LLNL — Fusion ignition (13 December 2022)', url: 'https://www.llnl.gov/article/49306/lawrence-livermore-national-laboratory-achieves-fusion-ignition' },
+      { label: 'Abu-Shawareb et al., Phys. Rev. Lett. 132 (2024)', url: 'https://doi.org/10.1103/PhysRevLett.132.065102' },
+    ],
+  },
+  {
+    id: 'malaria',
+    wing: 'health',
+    year: 2023,
+    kind: 'historical',
+    model: 'malaria',
+    collection: 'ephemeral',
+    sources: [
+      { label: 'WHO — R21/Matrix-M recommendation (2 October 2023)', url: 'https://www.who.int/news/item/02-10-2023-who-recommends-r21-matrix-m-vaccine-for-malaria-prevention-in-updated-advice-on-immunization' },
+    ],
+  },
+  {
+    id: 'highseas',
+    wing: 'energy',
+    year: 2023,
+    kind: 'historical',
+    model: 'highseas',
+    collection: 'ephemeral',
+    sources: [{ label: 'United Nations — BBNJ Agreement (High Seas Treaty)', url: 'https://www.un.org/bbnjagreement/en' }],
+  },
+  {
+    id: 'notredame',
+    wing: 'technology',
+    year: 2024,
+    kind: 'historical',
+    model: 'cathedral',
+    collection: 'ephemeral',
+    sources: [{ label: 'Rebâtir Notre-Dame de Paris (établissement public)', url: 'https://www.rebatirnotredamedeparis.fr/' }],
+  },
 ];
+
+export const collectionOf = (id: string): Collection => EXHIBIT_BY_ID[id]?.collection ?? 'permanent';
+
+/** Exhibits shown inside a wing; the ephemeral exhibition lives in the lobby. */
+export const inWing = (w: WingId) => EXHIBITS.filter((e) => e.wing === w && e.collection !== 'ephemeral');
+
+export const EPHEMERAL = EXHIBITS.filter((e) => e.collection === 'ephemeral');
+
+export const EPHEMERAL_DATES = { from: '2046-12-03', to: '2047-03-03' };
 
 export const EXHIBIT_BY_ID: Record<string, ExhibitMeta> = Object.fromEntries(EXHIBITS.map((e) => [e.id, e]));
 
@@ -157,13 +251,31 @@ export const TIMELINE_START = 2006;
 export const TIMELINE_END = 2046;
 
 export const TOUR_STOPS = [
+  'notredame',
   'crispr', 'mrna', 'bioprint',
   'greenwall', 'solar', 'sahel',
   'transformer', 'quantum', 'quantumnet',
-  'falcon', 'jwst', 'ringhabitat',
+  'curiosity', 'falcon', 'jwst', 'ringhabitat',
 ];
 
-export const NAV_ORDER: string[] = WINGS.flatMap((w) => EXHIBITS.filter((e) => e.wing === w).sort((a, b) => a.year - b.year).map((e) => e.id));
+export type TourId = 'grand' | 'express' | 'africa' | 'curious';
+
+export const TOURS: Record<TourId, string[]> = {
+  grand: TOUR_STOPS,
+  express: ['notredame', 'mrna', 'solar', 'smartphone', 'jwst'],
+  africa: ['greenwall', 'solar', 'malaria', 'smartphone', 'sahel'],
+  curious: ['curiosity', 'alphago', 'solarimpulse', 'neanderthal'],
+};
+
+export const TOUR_IDS = Object.keys(TOURS) as TourId[];
+
+/** Rough visit length: about forty seconds per stop. */
+export const tourMinutes = (id: TourId) => Math.max(3, Math.round(TOURS[id].length * 0.7));
+
+export const NAV_ORDER: string[] = [
+  ...EPHEMERAL.map((e) => e.id),
+  ...WINGS.flatMap((w) => inWing(w).sort((a, b) => a.year - b.year).map((e) => e.id)),
+];
 
 export const QUIZ_EXHIBIT: Record<WingId, string> = { health: 'crispr', energy: 'greenwall', technology: 'transformer', space: 'ingenuity' };
 

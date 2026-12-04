@@ -219,6 +219,84 @@ function Nanoswarm() {
   );
 }
 
+let waterTex: THREE.CanvasTexture | null = null;
+function waterTexture() {
+  if (waterTex) return waterTex;
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const g = ctx.createLinearGradient(0, 0, 16, 0);
+    g.addColorStop(0, 'rgba(40,140,230,0.35)');
+    g.addColorStop(0.5, 'rgba(90,190,255,0.9)');
+    g.addColorStop(1, 'rgba(40,140,230,0.35)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 128);
+    for (let y = 0; y < 128; y += 16) {
+      ctx.fillStyle = 'rgba(235,250,255,0.85)';
+      ctx.fillRect(5, y, 6, 4);
+    }
+  }
+  waterTex = new THREE.CanvasTexture(c);
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  return waterTex;
+}
+
+/** A continuous falling stream: a translucent column whose texture scrolls down, with ripples where it lands. */
+function WaterStream({ from, length, radius = 0.024 }: { from: [number, number, number]; length: number; radius?: number }) {
+  const m = useMotion();
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ map: waterTexture().clone(), transparent: true, depthWrite: false, toneMapped: false }), []);
+  const ripples = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    material.map!.repeat.set(1, length * 6);
+    material.map!.needsUpdate = true;
+  }, [material, length]);
+  useFrame(({ clock }) => {
+    material.map!.offset.y = clock.elapsedTime * 1.6 * m;
+    ripples.current?.children.forEach((c, i) => {
+      const t = (clock.elapsedTime * 0.8 * m + i / 2) % 1;
+      c.scale.setScalar(0.03 + t * 0.12);
+      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - t);
+    });
+  });
+  return (
+    <group position={from}>
+      <mesh geometry={G.cylinder(10)} material={material} position-y={-length / 2} scale={[radius, length, radius]} />
+      <group ref={ripples} position-y={-length + 0.005}>
+        {[0, 1].map((i) => (
+          <mesh key={i} geometry={G.torus(0.06, 32)} rotation-x={Math.PI / 2}>
+            <meshBasicMaterial color="#7fd0ff" transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** A young plant: a stem and a few leaves. */
+function Plant({ position, size = 1 }: { position: [number, number, number]; size?: number }) {
+  const leaf = mat.standard('#3c9a48', 0.7, 0);
+  return (
+    <group position={position} scale={size}>
+      <mesh geometry={G.cylinder(5)} material={mat.standard('#4f7a2a', 0.8, 0)} position-y={0.06} scale={[0.006, 0.12, 0.006]} />
+      {[0, 1, 2, 3].map((i) => {
+        const a = (i / 4) * Math.PI * 2 + i * 0.3;
+        return (
+          <mesh
+            key={i}
+            geometry={G.sphere(8)}
+            material={leaf}
+            position={[Math.cos(a) * 0.035, 0.07 + i * 0.022, Math.sin(a) * 0.035]}
+            rotation={[Math.sin(a) * 0.9, -a, Math.cos(a) * 0.9]}
+            scale={[0.05, 0.006, 0.02]}
+          />
+        );
+      })}
+    </group>
+  );
+}
+
 function GreenWall() {
   const trunks = useRef<THREE.InstancedMesh>(null);
   const crowns = useRef<THREE.InstancedMesh>(null);
@@ -232,7 +310,8 @@ function GreenWall() {
       const z = Math.sin(u * Math.PI * 2) * 0.18 + (r() - 0.5) * 0.18;
       const h = 0.12 + r() * 0.14;
       t.push(compose(x, h / 2, z, [0.012, h, 0.012]));
-      c.push(compose(x, h + 0.05, z, [0.06 + r() * 0.04, 0.07 + r() * 0.05, 0.06 + r() * 0.04]));
+      const w = 0.07 + r() * 0.04;
+      c.push(compose(x, h + 0.015, z, [w, 0.025 + r() * 0.012, w * (0.8 + r() * 0.3)]));
     }
     return { t, c };
   }, []);
@@ -244,7 +323,7 @@ function GreenWall() {
       <mesh geometry={G.torus(0.008, 64)} material={mat.glow('#f3cf7a', 1)} rotation-x={Math.PI / 2} scale={[1.12, 0.77, 1]} position-y={0.02} />
       <group position-y={0.08}>
         <instancedMesh ref={trunks} args={[G.cylinder(5), mat.standard('#4a3420', 0.9, 0), t.length]} />
-        <instancedMesh ref={crowns} args={[G.ico(0), mat.emissive('#2f8a3f', '#13451c', 0.8), c.length]} />
+        <instancedMesh ref={crowns} args={[G.sphere(10), mat.standard('#3f8f3a', 0.8, 0), c.length]} />
       </group>
     </Spin>
   );
@@ -285,10 +364,14 @@ function Battery() {
 function SolarPanel({ position, rotation }: { position: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <group position={position} rotation={rotation}>
-      <mesh geometry={G.box()} material={mat.emissive('#10306a', '#0a2a66', 0.6)} scale={[0.55, 0.025, 0.34]} />
-      <mesh geometry={G.box()} material={mat.gold()} position-y={-0.01} scale={[0.58, 0.02, 0.37]} />
-      {[-0.14, 0, 0.14].map((x) => (
-        <mesh key={x} geometry={G.box()} material={mat.glow('#3fb8ff', 0.5)} position={[x, 0.014, 0]} scale={[0.004, 0.002, 0.32]} />
+      <mesh geometry={G.box()} material={mat.standard('#c9ced6', 0.35, 0.8)} scale={[0.58, 0.02, 0.37]} />
+      <mesh geometry={G.box()} material={mat.standard('#0e2350', 0.25, 0.6)} position-y={0.006} scale={[0.55, 0.012, 0.34]} />
+      <mesh geometry={G.box()} material={mat.darkMetal()} position-y={-0.012} scale={[0.56, 0.004, 0.35]} />
+      {[-0.205, -0.137, -0.068, 0, 0.068, 0.137, 0.205].map((x) => (
+        <mesh key={x} geometry={G.box()} material={mat.standard('#9fb4d8', 0.3, 0.8)} position={[x, 0.0125, 0]} scale={[0.003, 0.002, 0.33]} />
+      ))}
+      {[-0.11, 0, 0.11].map((z) => (
+        <mesh key={z} geometry={G.box()} material={mat.standard('#9fb4d8', 0.3, 0.8)} position={[0, 0.0125, z]} scale={[0.54, 0.002, 0.003]} />
       ))}
     </group>
   );
@@ -306,12 +389,12 @@ function Solar() {
       {cells.map(([x, z]) => (
         <group key={`${x}${z}`}>
           <mesh geometry={G.cylinder(8)} material={mat.darkMetal()} position={[x, 0.12, z]} scale={[0.02, 0.24, 0.02]} />
-          <SolarPanel position={[x, 0.27, z]} rotation={[-0.5, 0, 0]} />
+          <SolarPanel position={[x, 0.27, z]} rotation={[0.55, 0, 0]} />
         </group>
       ))}
       <group ref={sun}>
-        <mesh geometry={G.sphere(24)} material={mat.glow('#ffd27a', 2)} position={[0, 1.25, -0.3]} scale={0.16} />
-        <mesh geometry={G.sphere(24)} material={mat.translucent('#ffb84a', 0.25)} position={[0, 1.25, -0.3]} scale={0.28} />
+        <mesh geometry={G.sphere(24)} material={mat.glow('#ffd27a', 2)} position={[0, 1.2, 0.55]} scale={0.14} />
+        <mesh geometry={G.sphere(24)} material={mat.translucent('#ffb84a', 0.25)} position={[0, 1.2, 0.55]} scale={0.24} />
       </group>
     </group>
   );
@@ -319,39 +402,37 @@ function Solar() {
 
 function Desalination() {
   const water = useRef<THREE.Mesh>(null);
-  const drops = useRef<THREE.InstancedMesh>(null);
   const m = useMotion();
-  const tmp = useMemo(() => new THREE.Matrix4(), []);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime * m;
-    if (water.current) {
-      const lvl = 0.35 + ((Math.sin(t * 0.4) + 1) / 2) * 0.45;
-      water.current.scale.y = lvl;
-      water.current.position.y = -0.2 + lvl / 2;
-    }
-    if (drops.current) {
-      for (let i = 0; i < 8; i++) {
-        const y = 0.75 - ((t * 0.6 + i / 8) % 1) * 0.6;
-        tmp.makeScale(0.025, 0.04, 0.025).setPosition(0.55, y, 0);
-        drops.current.setMatrixAt(i, tmp);
-      }
-      drops.current.instanceMatrix.needsUpdate = true;
-    }
+    if (!water.current) return;
+    const lvl = 0.45 + ((Math.sin(clock.elapsedTime * 0.4 * m) + 1) / 2) * 0.3;
+    water.current.scale.y = lvl;
+    water.current.position.y = -0.18 + lvl / 2;
   });
   return (
     <group position-y={-0.3}>
-      <mesh geometry={G.cylinder(48)} material={mat.standard('#b07a3c', 0.95, 0)} position-y={-0.24} scale={[1.05, 0.06, 1.05]} />
-      <SolarPanel position={[-0.45, 0.55, 0]} rotation={[0, 0, 0.4]} />
-      <SolarPanel position={[-0.45, 0.55, 0.42]} rotation={[0, 0, 0.4]} />
-      <mesh geometry={G.cylinder(8)} material={mat.darkMetal()} position={[-0.45, 0.15, 0.2]} scale={[0.03, 0.8, 0.03]} />
-      <mesh geometry={G.cylinder(32)} material={mat.glass()} position={[0.15, 0.2, 0]} scale={[0.26, 0.85, 0.26]} />
-      <mesh ref={water} geometry={G.cylinder(32)} material={mat.emissive('#2a9df4', '#0d5aa6', 1)} position={[0.15, 0, 0]} scale={[0.24, 0.5, 0.24]} />
-      <mesh geometry={G.torus(0.025, 32)} material={mat.gold()} position={[0.36, 0.72, 0]} scale={0.2} rotation-x={Math.PI / 2} />
-      <mesh geometry={G.box()} material={mat.gold()} position={[0.55, 0.78, 0]} scale={[0.04, 0.08, 0.04]} />
-      <instancedMesh ref={drops} args={[G.sphere(8), mat.glow('#9fe1ff', 1.4), 8]} />
-      <mesh geometry={G.cylinder(24)} material={mat.emissive('#2f8a3f', '#13451c', 0.8)} position={[0.55, -0.08, 0.1]} scale={[0.25, 0.08, 0.25]} />
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} geometry={G.ico(0)} material={mat.emissive('#3fae4f', '#1a5a24', 0.8)} position={[0.45 + i * 0.1, 0.02, 0.05 + (i % 2) * 0.12]} scale={0.06} />
+      <mesh geometry={G.cylinder(32)} material={mat.standard('#c08a4a', 0.95, 0)} position-y={-0.24} scale={[1.05, 0.06, 1.05]} />
+      {/* solar array on a frame, facing the sun */}
+      <mesh geometry={G.cylinder(6)} material={mat.darkMetal()} position={[-0.55, 0.05, -0.1]} scale={[0.015, 0.5, 0.015]} />
+      <mesh geometry={G.cylinder(6)} material={mat.darkMetal()} position={[-0.55, 0.05, 0.3]} scale={[0.015, 0.5, 0.015]} />
+      <SolarPanel position={[-0.55, 0.32, -0.1]} rotation={[0.5, Math.PI / 2, 0]} />
+      <SolarPanel position={[-0.55, 0.32, 0.3]} rotation={[0.5, Math.PI / 2, 0]} />
+      <mesh geometry={G.cylinder(6)} material={mat.obsidian()} position={[-0.27, -0.18, 0.1]} rotation-z={Math.PI / 2} scale={[0.008, 0.36, 0.008]} />
+      {/* treatment tank: brackish water in, clean water out */}
+      <mesh geometry={G.cylinder(24)} material={mat.glass()} position={[0.05, 0.12, 0.1]} scale={[0.2, 0.62, 0.2]} />
+      <mesh ref={water} geometry={G.cylinder(24)} material={mat.translucent('#4fb4f0', 0.75)} position={[0.05, 0, 0.1]} scale={[0.185, 0.5, 0.185]} />
+      <mesh geometry={G.cylinder(24)} material={mat.darkMetal()} position={[0.05, 0.44, 0.1]} scale={[0.21, 0.03, 0.21]} />
+      {/* pipe to the tap above the field */}
+      <mesh geometry={G.cylinder(8)} material={mat.standard('#c9ced6', 0.35, 0.8)} position={[0.3, 0.38, 0.1]} rotation-z={Math.PI / 2} scale={[0.02, 0.5, 0.02]} />
+      <mesh geometry={G.cylinder(8)} material={mat.standard('#c9ced6', 0.35, 0.8)} position={[0.55, 0.35, 0.1]} scale={[0.02, 0.06, 0.02]} />
+      <mesh geometry={G.cylinder(12)} material={mat.standard('#c9ced6', 0.35, 0.8)} position={[0.55, 0.31, 0.1]} scale={[0.035, 0.03, 0.035]} />
+      <mesh geometry={G.cylinder(8)} material={mat.gold()} position={[0.55, 0.39, 0.1]} rotation-x={Math.PI / 2} scale={[0.01, 0.07, 0.01]} />
+      <WaterStream from={[0.55, 0.295, 0.1]} length={0.49} />
+      {/* irrigation channel and a row of young plants */}
+      <mesh geometry={G.box()} material={mat.standard('#5a3d22', 0.95, 0)} position={[0.55, -0.205, 0.1]} scale={[0.14, 0.02, 0.8]} />
+      <mesh geometry={G.box()} material={mat.translucent('#4fb4f0', 0.7)} position={[0.55, -0.193, 0.1]} scale={[0.04, 0.004, 0.78]} />
+      {[-0.22, -0.08, 0.06, 0.2, 0.34, 0.46].map((z, i) => (
+        <Plant key={z} position={[0.55 + (i % 2 ? 0.05 : -0.05), -0.2, z - 0.02]} size={0.9 + (i % 3) * 0.15} />
       ))}
     </group>
   );
@@ -392,12 +473,13 @@ function LivingCity() {
         <group key={i} position={[t.x, 0, t.z]}>
           <mesh geometry={G.box()} material={mat.navy()} position-y={t.h / 2} scale={[t.w, t.h, t.w]} />
           <mesh geometry={G.box()} material={mat.glow('#ffcf7a', 0.6)} position-y={t.h / 2} scale={[t.w * 1.01, t.h * 0.9, 0.004 + t.w * 0.2]} />
-          <mesh geometry={G.ico(1)} material={mat.emissive('#3fae4f', '#1a5a24', 0.7)} position-y={t.h + 0.02} scale={[t.w * 0.8, 0.06, t.w * 0.8]} />
+          <mesh geometry={G.box()} material={mat.standard('#3f8f3a', 0.85, 0)} position-y={t.h + 0.012} scale={[t.w * 0.9, 0.02, t.w * 0.9]} />
+          <mesh geometry={G.box()} material={mat.standard('#3f8f3a', 0.85, 0)} position={[t.w * 0.505, t.h * 0.45, 0]} scale={[0.006, t.h * 0.7, t.w * 0.6]} />
         </group>
       ))}
-      <Turbine position={[0.75, 0, 0.2]} scale={0.7} />
-      <Turbine position={[-0.7, 0, -0.35]} scale={0.8} />
-      <Turbine position={[0.1, 0, -0.8]} scale={0.6} />
+      <Turbine position={[0.78, 0, 0.25]} scale={0.42} />
+      <Turbine position={[-0.74, 0, -0.38]} scale={0.48} />
+      <Turbine position={[0.12, 0, -0.84]} scale={0.38} />
     </Spin>
   );
 }
@@ -632,7 +714,7 @@ function Helicopter() {
         <SolarPanel position={[0, 0.79, 0]} />
         {[-1, 1].flatMap((sx) =>
           [-1, 1].map((sz) => (
-            <mesh key={`${sx}${sz}`} geometry={G.cylinder(6)} material={mat.gold()} position={[sx * 0.12, 0.13, sz * 0.12]} rotation={[sz * 0.5, 0, -sx * 0.5]} scale={[0.008, 0.32, 0.008]} />
+            <mesh key={`${sx}${sz}`} geometry={G.cylinder(6)} material={mat.gold()} position={[sx * 0.11, 0.12, sz * 0.11]} rotation={[-sz * 0.45, 0, sx * 0.45]} scale={[0.008, 0.28, 0.008]} />
           )),
         )}
         <group ref={top} position-y={0.66}>
@@ -735,6 +817,231 @@ function RingHabitat() {
   );
 }
 
+function Fusion() {
+  const core = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    if (core.current) core.current.scale.setScalar(0.07 + Math.max(0, Math.sin(clock.elapsedTime * 2.2 * m)) * 0.05);
+  });
+  const beams = useMemo(() => {
+    const out: THREE.Matrix4[] = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      for (const y of [-0.55, 0.55]) out.push(between(new THREE.Vector3(Math.cos(a) * 0.75, y, Math.sin(a) * 0.75), new THREE.Vector3(0, y * 0.25, 0), 0.006));
+    }
+    return out;
+  }, []);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useInstances(ref, beams);
+  return (
+    <Spin speed={0.25}>
+      <instancedMesh ref={ref} args={[G.cylinder(6), mat.glow('#7fd4ff', 1.6), beams.length]} />
+      <mesh geometry={G.cylinder(16)} material={mat.translucent('#f3cf7a', 0.35)} scale={[0.16, 0.38, 0.16]} />
+      <mesh geometry={G.torus(0.02, 32)} material={mat.gold()} position-y={0.19} rotation-x={Math.PI / 2} scale={0.16} />
+      <mesh geometry={G.torus(0.02, 32)} material={mat.gold()} position-y={-0.19} rotation-x={Math.PI / 2} scale={0.16} />
+      <mesh ref={core} geometry={G.sphere(24)} material={mat.glow('#fff1c4', 2.4)} />
+      <mesh geometry={G.torus(0.015, 48)} material={mat.darkMetal()} rotation-x={Math.PI / 2} scale={0.78} />
+    </Spin>
+  );
+}
+
+function Malaria() {
+  const bug = useRef<THREE.Group>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * 0.7 * m;
+    if (bug.current) bug.current.position.set(Math.cos(t) * 0.62, 0.35 + Math.sin(t * 2) * 0.08, Math.sin(t) * 0.62);
+  });
+  return (
+    <group>
+      <mesh geometry={G.cylinder(16)} material={mat.glass()} position-y={-0.15} scale={[0.17, 0.55, 0.17]} />
+      <mesh geometry={G.cylinder(16)} material={mat.glow('#f3cf7a', 0.9)} position-y={-0.27} scale={[0.15, 0.3, 0.15]} />
+      <mesh geometry={G.cylinder(16)} material={mat.standard('#a33a2a', 0.5, 0.2)} position-y={0.17} scale={[0.12, 0.1, 0.12]} />
+      <mesh geometry={G.torus(0.012, 48)} material={mat.glow('#3fe0c0', 1.2)} rotation-x={Math.PI / 2} scale={0.5} />
+      <group ref={bug} scale={1.3}>
+        <mesh geometry={G.sphere(12)} material={mat.obsidian()} scale={[0.05, 0.05, 0.16]} />
+        <mesh geometry={G.box()} material={mat.translucent('#d8dce6', 0.5)} position={[0.09, 0.03, 0]} rotation-z={0.4} scale={[0.16, 0.004, 0.06]} />
+        <mesh geometry={G.box()} material={mat.translucent('#d8dce6', 0.5)} position={[-0.09, 0.03, 0]} rotation-z={-0.4} scale={[0.16, 0.004, 0.06]} />
+      </group>
+    </group>
+  );
+}
+
+function HighSeas() {
+  const zones = useMemo(
+    () =>
+      [
+        [0.4, 0.5],
+        [-0.6, 1.9],
+        [0.9, 3.4],
+        [-0.2, 4.6],
+        [0.15, 2.7],
+      ].map(([lat, lon]) => {
+        const n = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+        return { pos: n.clone().multiplyScalar(0.505), q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n) };
+      }),
+    [],
+  );
+  return (
+    <Spin speed={0.18}>
+      <mesh geometry={G.sphere(32)} material={mat.standard('#1d5fae', 0.35, 0.2)} scale={0.5} />
+      {zones.map((z, i) => (
+        <group key={i} position={z.pos} quaternion={z.q}>
+          <mesh geometry={G.cylinder(24)} material={mat.translucent('#3fe0c0', 0.45)} rotation-x={Math.PI / 2} scale={[0.1, 0.004, 0.1]} />
+          <mesh geometry={G.torus(0.04, 32)} material={mat.glow('#3fe0c0', 1.3)} scale={0.1} />
+        </group>
+      ))}
+      <mesh geometry={G.torus(0.01, 48)} material={mat.glow('#3fe0c0', 1)} rotation-x={Math.PI / 2} scale={0.62} />
+    </Spin>
+  );
+}
+
+function Cathedral() {
+  const stone = mat.standard('#d6c9a8', 0.85, 0);
+  return (
+    <Spin speed={0.15} y={-0.5}>
+      <mesh geometry={G.box()} material={stone} position={[0, 0.3, 0]} scale={[0.5, 0.6, 1.1]} />
+      <mesh geometry={G.box()} material={mat.standard('#3a4a5a', 0.6, 0.4)} position={[0, 0.67, 0]} rotation-z={Math.PI / 4} scale={[0.36, 0.36, 1.1]} />
+      {[-0.18, 0.18].map((x) => (
+        <mesh key={x} geometry={G.box()} material={stone} position={[x, 0.55, 0.62]} scale={[0.17, 1.1, 0.17]} />
+      ))}
+      <mesh geometry={G.box()} material={stone} position={[0, 0.42, 0.62]} scale={[0.2, 0.84, 0.14]} />
+      <mesh geometry={G.cylinder(24)} material={mat.glow('#f3cf7a', 1.2)} position={[0, 0.62, 0.7]} rotation-x={Math.PI / 2} scale={[0.07, 0.01, 0.07]} />
+      <mesh geometry={G.cylinder(4)} material={mat.gold()} position={[0, 1.18, -0.1]} scale={[0.04, 0.7, 0.04]} />
+      <mesh geometry={G.box()} material={mat.gold()} position={[0, 1.55, -0.1]} scale={[0.008, 0.06, 0.04]} />
+    </Spin>
+  );
+}
+
+function Neanderthal() {
+  const n = 16;
+  const parts = useMemo(() => {
+    const out = { ours: [] as THREE.Matrix4[], theirs: [] as THREE.Matrix4[], rungs: [] as THREE.Matrix4[] };
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const a = t * Math.PI * 3;
+      const y = t * 1.4 - 0.7;
+      for (const [cx, list] of [[-0.24, out.ours], [0.24, out.theirs]] as const) {
+        const p1 = new THREE.Vector3(cx + Math.cos(a) * 0.13, y, Math.sin(a) * 0.13);
+        const p2 = new THREE.Vector3(cx + Math.cos(a + Math.PI) * 0.13, y, Math.sin(a + Math.PI) * 0.13);
+        list.push(compose(p1.x, p1.y, p1.z, 0.032), compose(p2.x, p2.y, p2.z, 0.032));
+        out.rungs.push(between(p1, p2, 0.01));
+      }
+    }
+    return out;
+  }, []);
+  const a = useRef<THREE.InstancedMesh>(null);
+  const b = useRef<THREE.InstancedMesh>(null);
+  const r = useRef<THREE.InstancedMesh>(null);
+  useInstances(a, parts.ours);
+  useInstances(b, parts.theirs);
+  useInstances(r, parts.rungs);
+  return (
+    <Spin speed={0.3}>
+      <instancedMesh ref={a} args={[G.sphere(10), mat.goldGlow(), parts.ours.length]} />
+      <instancedMesh ref={b} args={[G.sphere(10), mat.glow('#3fe0c0', 0.9), parts.theirs.length]} />
+      <instancedMesh ref={r} args={[G.cylinder(6), mat.white(), parts.rungs.length]} />
+      {[-0.35, 0.05, 0.45].map((y) => (
+        <mesh key={y} geometry={G.box()} material={mat.glow('#f3cf7a', 1.2)} position-y={y} scale={[0.22, 0.01, 0.01]} />
+      ))}
+    </Spin>
+  );
+}
+
+function SolarPlane() {
+  const plane = useRef<THREE.Group>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * 0.3 * m;
+    if (plane.current) {
+      plane.current.position.set(Math.cos(t) * 0.6, 0.25, Math.sin(t) * 0.6);
+      // Fuselage along local x: turn it to the tangent of the orbit, banking into the turn.
+      plane.current.rotation.set(0, -t - Math.PI / 2, 0.25);
+    }
+  });
+  return (
+    <group>
+      <mesh geometry={G.sphere(24)} material={mat.standard('#1d5fae', 0.4, 0.2)} position-y={-0.15} scale={0.3} />
+      <mesh geometry={G.torus(0.006, 48)} material={mat.glow('#f3cf7a', 1)} position-y={0.25} rotation-x={Math.PI / 2} scale={0.6} />
+      <group ref={plane} scale={1.6}>
+        <mesh geometry={G.box()} material={mat.standard('#0e2350', 0.3, 0.6)} scale={[0.08, 0.008, 0.62]} />
+        <mesh geometry={G.box()} material={mat.white()} position-x={0.01} rotation-y={Math.PI / 2} scale={[0.3, 0.02, 0.02]} />
+        <mesh geometry={G.box()} material={mat.standard('#0e2350', 0.3, 0.6)} position={[-0.13, 0.005, 0]} scale={[0.035, 0.006, 0.18]} />
+        <mesh geometry={G.box()} material={mat.white()} position={[-0.14, 0.035, 0]} scale={[0.03, 0.06, 0.006]} />
+        {[-0.2, -0.07, 0.07, 0.2].map((z) => (
+          <mesh key={z} geometry={G.box()} material={mat.white()} position={[0.035, -0.012, z]} scale={[0.04, 0.02, 0.02]} />
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function GoBoard() {
+  const stone = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    if (stone.current) stone.current.position.y = 0.06 + Math.abs(Math.sin(clock.elapsedTime * 1.2 * m)) * 0.12;
+  });
+  const stones = useMemo(() => {
+    const rnd = seeded(37);
+    const out: { x: number; z: number; black: boolean }[] = [];
+    for (let i = 0; i < 22; i++) out.push({ x: Math.floor(rnd() * 9) - 4, z: Math.floor(rnd() * 9) - 4, black: i % 2 === 0 });
+    return out;
+  }, []);
+  const cell = 0.1;
+  return (
+    <group position-y={-0.2} rotation={[0.6, 0.3, 0]}>
+      <mesh geometry={G.box()} material={mat.standard('#c99a52', 0.7, 0)} scale={[0.98, 0.08, 0.98]} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <group key={i}>
+          <mesh geometry={G.box()} material={mat.obsidian()} position={[(i - 4) * cell, 0.041, 0]} scale={[0.004, 0.002, 0.8]} />
+          <mesh geometry={G.box()} material={mat.obsidian()} position={[0, 0.041, (i - 4) * cell]} scale={[0.8, 0.002, 0.004]} />
+        </group>
+      ))}
+      {stones.map((s, i) => (
+        <mesh key={i} geometry={G.sphere(16)} material={s.black ? mat.obsidian() : mat.white()} position={[s.x * cell, 0.05, s.z * cell]} scale={[0.045, 0.018, 0.045]} />
+      ))}
+      <mesh ref={stone} geometry={G.sphere(16)} material={mat.obsidian()} position={[2 * cell, 0.06, -3 * cell]} scale={[0.045, 0.018, 0.045]} />
+      <mesh geometry={G.torus(0.01, 32)} material={mat.goldGlow()} position={[2 * cell, 0.05, -3 * cell]} rotation-x={Math.PI / 2} scale={0.07} />
+    </group>
+  );
+}
+
+function Rover() {
+  const notes = useRef<THREE.Group>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    if (!notes.current) return;
+    notes.current.children.forEach((c, i) => {
+      const t = (clock.elapsedTime * 0.35 * m + i / 3) % 1;
+      c.position.set(0.15 + t * 0.25, 0.45 + t * 0.6, Math.sin(t * 6 + i) * 0.08);
+      c.scale.setScalar(1 - t * 0.6);
+    });
+  });
+  return (
+    <group position-y={-0.55}>
+      <mesh geometry={G.sphere(32)} material={mat.standard('#b5502a', 0.95, 0)} scale={[1, 0.06, 1]} />
+      <mesh geometry={G.box()} material={mat.standard('#d8cfc2', 0.6, 0.3)} position-y={0.3} scale={[0.5, 0.14, 0.32]} />
+      {[-0.2, 0, 0.2].flatMap((x) =>
+        [-0.2, 0.2].map((z) => (
+          <mesh key={`${x}${z}`} geometry={G.cylinder(16)} material={mat.obsidian()} position={[x, 0.13, z]} rotation-x={Math.PI / 2} scale={[0.08, 0.06, 0.08]} />
+        )),
+      )}
+      <mesh geometry={G.cylinder(8)} material={mat.darkMetal()} position={[0.17, 0.55, 0.08]} scale={[0.015, 0.36, 0.015]} />
+      <mesh geometry={G.box()} material={mat.white()} position={[0.17, 0.75, 0.08]} scale={[0.1, 0.06, 0.06]} />
+      <mesh geometry={G.cylinder(16)} material={mat.gold()} position={[-0.17, 0.42, -0.08]} scale={[0.04, 0.1, 0.04]} />
+      <group ref={notes}>
+        {[0, 1, 2].map((i) => (
+          <group key={i}>
+            <mesh geometry={G.sphere(10)} material={mat.goldGlow()} scale={[0.035, 0.028, 0.035]} />
+            <mesh geometry={G.cylinder(6)} material={mat.goldGlow()} position={[0.03, 0.06, 0]} scale={[0.006, 0.12, 0.006]} />
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 export const MODELS: Record<ModelKey, () => ReactElement> = {
   dna: Dna,
   mrna: Mrna,
@@ -756,4 +1063,12 @@ export const MODELS: Record<ModelKey, () => ReactElement> = {
   telescope: Telescope,
   marsbase: MarsBase,
   ringhabitat: RingHabitat,
+  fusion: Fusion,
+  malaria: Malaria,
+  highseas: HighSeas,
+  cathedral: Cathedral,
+  neanderthal: Neanderthal,
+  solarplane: SolarPlane,
+  goboard: GoBoard,
+  rover: Rover,
 };

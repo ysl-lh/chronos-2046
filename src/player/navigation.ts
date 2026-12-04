@@ -1,7 +1,7 @@
 import { EXHIBIT_BY_ID } from '../data/exhibits';
 import type { WingId } from '../data/types';
 import { useGame } from '../store/useGame';
-import { PLACEMENTS, PLAYER_RADIUS, PORTAL, QUIZ_POINTS, SPAWN, WORLD_BOUNDS, wingFrame } from '../world/layout';
+import { PLACEMENTS, PLAYER_RADIUS, PORTAL, QUIZ_POINTS, roomAt, SPAWN, WORLD_BOUNDS, wingFrame } from '../world/layout';
 import { isWalkable, resolve, type Vec2 } from './collision';
 import { player } from './playerState';
 
@@ -137,7 +137,10 @@ const smooth = (t: number) => {
 export const isNavigating = () => run.active;
 
 export function cancelNav() {
-  if (!run.active) return;
+  if (!run.active) {
+    useGame.getState().setNavBusy(false);
+    return;
+  }
   run.active = false;
   run.onArrive = undefined;
   useGame.getState().setNavBusy(false);
@@ -237,3 +240,50 @@ export const lobbyView = (): Dest => ({ x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, 
 export const portalView = (): Dest => ({ x: 0, z: 6.6, yaw: yawTo({ x: 0, z: 6.6 }, PORTAL), pitch: 0.05 });
 
 export const exhibitWing = (id: string): WingId => EXHIBIT_BY_ID[id].wing;
+
+let pendingEntry: (() => void) | null = null;
+
+/** Where a visitor waits before a wing: in its corridor, facing the entrance. */
+export function gateView(wing: WingId): Dest {
+  const f = wingFrame(wing);
+  const pos = f.toWorld(0, -2.2);
+  return { ...pos, yaw: yawTo(pos, f.toWorld(0, 10)), pitch: 0.02 };
+}
+
+/** Shows the entrance question; `onEnter` runs if the visitor accepts. */
+export function askGate(wing: WingId, onEnter?: () => void) {
+  pendingEntry = onEnter ?? null;
+  useGame.getState().setGate(wing);
+}
+
+export function answerGate(enter: boolean) {
+  const s = useGame.getState();
+  const wing = s.gate;
+  const next = pendingEntry;
+  pendingEntry = null;
+  s.setGate(null);
+  if (!wing || !enter) return;
+  s.setGateOpen(wing);
+  next?.();
+}
+
+function dismissGate() {
+  pendingEntry = null;
+  useGame.getState().setGate(null);
+}
+
+/**
+ * Like `flyTo`, but a trip into another wing stops in front of that wing's entrance
+ * and continues only once the visitor agrees to enter.
+ */
+export function flyThroughGate(dest: Dest, onArrive?: () => void): boolean {
+  dismissGate();
+  const s = useGame.getState();
+  const here = roomAt(player.x, player.z)?.wing ?? null;
+  const there = roomAt(dest.x, dest.z)?.wing ?? null;
+  if (!there || there === here || s.gateOpen === there) return flyTo(dest, onArrive);
+  const enter = () => {
+    if (!flyTo(dest, onArrive)) onArrive?.();
+  };
+  return flyTo(gateView(there), () => askGate(there, enter));
+}

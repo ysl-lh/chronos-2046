@@ -46,3 +46,13 @@ describe('progress', () => {
     });
   });
 });
+
+describe('objectives with the temporary exhibition', () => {
+  it('points to the hall once every wing is complete but a temporary exhibit is missing', () => {
+    const p = emptyProgress();
+    p.discovered = EXHIBITS.filter((e) => e.collection !== 'ephemeral').map((e) => e.id);
+    expect(nextObjective({ ...p, endingSeen: true }, null)).toEqual({ kind: 'hall' });
+    p.discovered = EXHIBITS.map((e) => e.id);
+    expect(nextObjective({ ...p, endingSeen: true }, null)).toEqual({ kind: 'done' });
+  });
+});

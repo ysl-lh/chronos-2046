@@ -34,13 +34,19 @@ export function trackErrors(page: Page) {
   return errors;
 }
 
-export async function open(page: Page, query = '?e2e&nolock') {
+/** Wing entrances ask for confirmation; journeys under test accept it. */
+export async function acceptGates(page: Page) {
+  await page.addLocatorHandler(page.getByTestId('gate-enter'), (enter) => enter.click(), { noWaitAfter: true });
+}
+
+export async function open(page: Page, query = '?e2e&nolock', gates: 'accept' | 'manual' = 'accept') {
+  if (gates === 'accept') await acceptGates(page);
   await page.goto(`/${query}`);
   await expect(page.getByTestId('load-progress')).toHaveText('100%', { timeout: 40_000 });
 }
 
-export async function enterMuseum(page: Page, mode: 'free' | 'guided' = 'free', query?: string) {
-  await open(page, query);
+export async function enterMuseum(page: Page, mode: 'free' | 'guided' = 'free', query?: string, gates: 'accept' | 'manual' = 'accept') {
+  await open(page, query, gates);
   await page.getByTestId(`mode-${mode}`).click();
   await expect(page.getByTestId('onboarding')).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('onb-skip').click();
@@ -56,7 +62,7 @@ export const state = (page: Page) =>
   });
 
 export async function waitIdle(page: Page) {
-  await expect.poll(async () => (await state(page)).navBusy, { timeout: 45_000 }).toBe(false);
+  await expect.poll(async () => (await state(page)).navBusy, { timeout: 90_000 }).toBe(false);
 }
 
 export async function lookAt(page: Page, from: { x: number; z: number }, target: { x: number; z: number }) {

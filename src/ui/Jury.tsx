@@ -46,6 +46,12 @@ export function JuryPanel() {
         <button className={`${btn} w-full`} onClick={() => approachExhibit('sahel')} data-testid="jury-fiction">
           4 · {t.juryFiction}
         </button>
+        <button className={`${btn} w-full`} onClick={() => approachExhibit('notredame')} data-testid="jury-ephemeral">
+          5 · {t.collection.ephemeral}
+        </button>
+        <button className={`${btn} w-full`} onClick={() => approachExhibit('curiosity')} data-testid="jury-curious">
+          6 · {t.collection.curious}
+        </button>
         <button
           className={`${btn} w-full`}
           onClick={() => {
@@ -54,22 +60,22 @@ export function JuryPanel() {
           }}
           data-testid="jury-fade"
         >
-          5 · {t.juryFade}
+          7 · {t.juryFade}
         </button>
         <button className={`${btn} w-full`} onClick={() => openPanelFromGame('timeline')}>
-          6 · {t.juryTimeline}
+          8 · {t.juryTimeline}
         </button>
         <button className={`${btn} w-full`} onClick={() => approachQuiz('space')}>
-          7 · {t.juryQuiz}
+          9 · {t.juryQuiz}
         </button>
         <button className={`${btn} w-full`} onClick={() => goTourStep(0)}>
-          8 · {t.juryTour}
+          10 · {t.juryTour}
         </button>
         <button className={`${btn} w-full`} onClick={() => setScreen('accessible')}>
-          9 · {t.juryAccessible}
+          11 · {t.juryAccessible}
         </button>
         <button className={`${btn} w-full border-gold/50 text-gold-light`} onClick={finale} data-testid="jury-finale">
-          10 · {t.juryFinale}
+          12 · {t.juryFinale}
         </button>
         <button
           className={`${btn} w-full`}

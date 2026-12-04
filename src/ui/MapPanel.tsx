@@ -1,4 +1,4 @@
-import { EXHIBITS, WINGS } from '../data/exhibits';
+import { EPHEMERAL, inWing, WINGS } from '../data/exhibits';
 import { useContent, useT } from '../i18n';
 import { approachExhibit, closeAllPanels, goLobby, goPortalView, goWing } from '../player/actions';
 import { player } from '../player/playerState';
@@ -86,6 +86,28 @@ export function MapPanel() {
               <Icon name="eye" /> {t.mapPortal}
             </button>
           </div>
+          <section>
+            <h3 className="mb-1">
+              <button className="font-display text-base text-[#8ff0dc] underline-offset-4 hover:underline" onClick={go(goLobby)}>
+                {t.collection.ephemeral} · 2022–2026
+              </button>
+            </h3>
+            <ul className="grid gap-1 sm:grid-cols-1">
+              {EPHEMERAL.map((e) => (
+                <li key={e.id}>
+                  <button className="flex min-h-[40px] w-full items-center justify-between gap-2 border border-white/10 px-3 py-1.5 text-start text-sm hover:border-gold/50" onClick={go(() => approachExhibit(e.id))} data-testid={`map-exhibit-${e.id}`}>
+                    <span>
+                      <span className="me-2 font-mono text-xs text-gold/80">{e.year}</span>
+                      {content.exhibits[e.id].title}
+                    </span>
+                    <span className={discovered.includes(e.id) ? 'text-gold-light' : 'text-white/55'} aria-label={discovered.includes(e.id) ? t.recovered : t.notRecovered}>
+                      {discovered.includes(e.id) ? '◆' : '◇'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
           {WINGS.map((w) => (
             <section key={w}>
               <h3 className="mb-1 flex items-center justify-between">
@@ -94,7 +116,7 @@ export function MapPanel() {
                 </button>
               </h3>
               <ul className="grid gap-1 sm:grid-cols-1">
-                {EXHIBITS.filter((e) => e.wing === w)
+                {inWing(w)
                   .sort((a, b) => a.year - b.year)
                   .map((e) => (
                     <li key={e.id}>
@@ -102,6 +124,7 @@ export function MapPanel() {
                         <span>
                           <span className="me-2 font-mono text-xs text-gold/80">{e.year}</span>
                           {content.exhibits[e.id].title}
+                          {e.collection === 'curious' && <span className="ms-2 text-[#8ff0dc]" aria-label={t.collection.curious}>✦</span>}
                         </span>
                         <span className={discovered.includes(e.id) ? 'text-gold-light' : 'text-white/55'} aria-label={discovered.includes(e.id) ? t.recovered : t.notRecovered}>
                           {discovered.includes(e.id) ? '◆' : '◇'}

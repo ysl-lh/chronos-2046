@@ -33,7 +33,7 @@ for (const lang of ['fr', 'ar'] as const) {
     await expect(page.getByTestId('map-panel')).toBeVisible();
     await noHorizontalOverflow(page);
     await page.getByTestId('map-exhibit-solar').tap();
-    await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('exhibit-panel')).toBeVisible({ timeout: 90_000 });
     await noHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });

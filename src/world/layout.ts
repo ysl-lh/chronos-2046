@@ -1,4 +1,4 @@
-import { EXHIBITS } from '../data/exhibits';
+import { EPHEMERAL, inWing } from '../data/exhibits';
 import type { ModelKey, WingId } from '../data/types';
 
 export type Side = 'n' | 's' | 'e' | 'w';
@@ -149,19 +149,32 @@ const SLOTS: [number, number][] = [
   [8.5, 6],
 ];
 
+const CURIOUS_SLOT: [number, number] = [-9, 23];
+
 export const QUIZ_SLOT: [number, number] = [0, 11];
 
-export const PLACEMENTS: Placement[] = WING_IDS.flatMap((wing) => {
+const WING_PLACEMENTS: Placement[] = WING_IDS.flatMap((wing) => {
   const frame = wingFrame(wing);
   const quiz = frame.toWorld(QUIZ_SLOT[0], QUIZ_SLOT[1]);
-  return EXHIBITS.filter((e) => e.wing === wing)
-    .sort((a, b) => a.year - b.year)
-    .map((e, i) => {
-      const [u, v] = SLOTS[i % SLOTS.length];
-      const p = frame.toWorld(u, v);
-      return { id: e.id, wing, model: e.model, x: p.x, z: p.z, rotY: Math.atan2(quiz.x - p.x, quiz.z - p.z) };
-    });
+  const exhibits = inWing(wing);
+  const permanent = exhibits.filter((e) => e.collection !== 'curious').sort((a, b) => a.year - b.year);
+  const curious = exhibits.filter((e) => e.collection === 'curious');
+  return [...permanent, ...curious].map((e, i) => {
+    const [u, v] = e.collection === 'curious' ? CURIOUS_SLOT : SLOTS[i % SLOTS.length];
+    const p = frame.toWorld(u, v);
+    return { id: e.id, wing, model: e.model, x: p.x, z: p.z, rotY: Math.atan2(quiz.x - p.x, quiz.z - p.z) };
+  });
 });
+
+const HALL_RADIUS = 8.6;
+const HALL_PLACEMENTS: Placement[] = EPHEMERAL.map((e, i) => {
+  const a = Math.PI / 4 + (i * Math.PI) / 2;
+  const x = Math.round(Math.sin(a) * HALL_RADIUS * 100) / 100;
+  const z = Math.round(Math.cos(a) * HALL_RADIUS * 100) / 100;
+  return { id: e.id, wing: e.wing, model: e.model, x, z, rotY: Math.atan2(-x, -z) };
+});
+
+export const PLACEMENTS: Placement[] = [...HALL_PLACEMENTS, ...WING_PLACEMENTS];
 
 export const QUIZ_POINTS: Record<WingId, { x: number; z: number }> = Object.fromEntries(
   WING_IDS.map((w) => {

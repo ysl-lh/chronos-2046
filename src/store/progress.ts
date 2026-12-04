@@ -1,4 +1,4 @@
-import { EXHIBITS, EXHIBIT_BY_ID, REQUIRED_MEMORIES, WINGS } from '../data/exhibits';
+import { EPHEMERAL, EXHIBITS, EXHIBIT_BY_ID, inWing, REQUIRED_MEMORIES, WINGS } from '../data/exhibits';
 import type { WingId } from '../data/types';
 
 export interface Progress {
@@ -24,7 +24,7 @@ export const isPortalUnlocked = (p: Progress) => p.discovered.length >= REQUIRED
 export const memoriesMissing = (p: Progress) => Math.max(0, REQUIRED_MEMORIES - p.discovered.length);
 
 export function wingProgress(p: Progress, wing: WingId) {
-  const all = EXHIBITS.filter((e) => e.wing === wing);
+  const all = inWing(wing);
   return { found: all.filter((e) => p.discovered.includes(e.id)).length, total: all.length };
 }
 
@@ -32,6 +32,7 @@ export type Objective =
   | { kind: 'start' }
   | { kind: 'wing'; wing: WingId }
   | { kind: 'portal' }
+  | { kind: 'hall' }
   | { kind: 'done' };
 
 export function nextObjective(p: Progress, currentWing: WingId | null): Objective {
@@ -42,7 +43,7 @@ export function nextObjective(p: Progress, currentWing: WingId | null): Objectiv
     const wp = wingProgress(p, w);
     return wp.found < wp.total;
   });
-  if (open.length === 0) return { kind: 'done' };
+  if (open.length === 0) return EPHEMERAL.some((e) => !p.discovered.includes(e.id)) ? { kind: 'hall' } : { kind: 'done' };
   if (currentWing && open.includes(currentWing)) return { kind: 'wing', wing: currentWing };
   return { kind: 'wing', wing: open[0] };
 }
