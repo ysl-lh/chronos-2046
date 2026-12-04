@@ -60,6 +60,10 @@ html, body, #root {
 @keyframes flash { 0%, 72% { opacity: 0; } 86% { opacity: 0.9; } 100% { opacity: 0; } }
 .anim-streaks { animation: streaks 1.9s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
 .anim-flash { animation: flash 1.9s ease-in-out both; }
+@keyframes warp-soft { 0% { opacity: 0; } 35% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes embers { from { transform: translateY(8%); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-12%); opacity: 0; } }
+.anim-warp-soft { animation: warp-soft 3s ease-in-out both; }
+.anim-embers { animation: embers 3s ease-out both; }
 .anim-glitch { animation: glitch 2.6s steps(1) infinite; }
 .anim-scan { animation: scan 6s linear infinite; }
 

@@ -24,6 +24,7 @@
 - Opening scene polish: a procedural child in a blue daraa types at the desk (IK arms, breathing, glances), clicking the AI screen advances the story, mobile camera keeps the computer in frame, story header fits one row on mobile (short FR/ع/EN labels). StageScene chunk 13.6 kB gzip.
 - Time portal rebuilt as a story-only tunnel (`src/story/tunnel`, `src/shaders/tunnel.ts`); the shared `Portal` (intro, museum) is unchanged. Warp overlay gets streaks and a destination-tinted flash, and also plays when leaving the portal into 2046. StageScene chunk 15.7 kB gzip.
 - 2046 arrival rebuilt as a procedural city (`src/story/city`, `src/shaders/city.ts`), rendered only in the `future` era; holograms read titles/years from `exhibits.ts` and content packs (gold « Réel · sourcé » vs blue « Fiction » tags, unit-tested pairing); camera settles slowly on arrival (time-based), NOVA beam-in skipped with reduced motion; `future` era palette is now golden hour. StageScene chunk 25.2 kB gzip.
+- NOVA fading scene (`src/story/fading`, `src/shaders/fading.ts`): one pure timeline (`timeline.ts`, unit tested) drives dissolve, fragments, desaturation and camera; `novaDissolve` + `dissolvable()` apply to both `NovaPlaceholder` and `NovaGlb` (GLB materials named `glow`/`eye` dissolve less); reduced motion keeps the fade but limits the push-in and skips warps. StageScene chunk 30.1 kB gzip.
 
 ## Known issues / limitations
 - `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.

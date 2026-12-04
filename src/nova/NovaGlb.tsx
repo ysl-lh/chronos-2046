@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EMOTIONS, presence, type NovaProps } from './emotion';
+import { dissolvable, dissolvedRestore, eyeLight } from './fx';
 
 const findClip = (names: string[], wanted: string) => names.find((n) => n.toLowerCase() === wanted.toLowerCase());
 
@@ -16,7 +17,7 @@ export default function NovaGlb({ url, emotion, restore, speaking }: NovaProps &
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const own = (Array.isArray(o.material) ? o.material : [o.material]).map((mat: THREE.Material) => {
-        const c = mat.clone();
+        const c = dissolvable(mat.clone(), 9, /glow|eye/i.test(mat.name) ? 0.25 : 1);
         c.transparent = true;
         return c;
       });
@@ -45,13 +46,14 @@ export default function NovaGlb({ url, emotion, restore, speaking }: NovaProps &
 
   useFrame(({ clock }) => {
     const style = EMOTIONS[emotion];
-    const p = presence(restore);
-    const flicker = restore < 0.6 && Math.sin(clock.elapsedTime * 23) > 0.6 + restore * 0.6 ? 0.3 : 1;
+    const r = dissolvedRestore(restore);
+    const p = presence(r);
+    const flicker = r < 0.6 && Math.sin(clock.elapsedTime * 23) > 0.6 + r * 0.6 ? 0.3 : 1;
     for (const mat of materials) mat.opacity = p * flicker;
     color.set(style.color);
     for (const mat of glow) {
       mat.emissive.copy(color);
-      mat.emissiveIntensity = style.glow * p * flicker;
+      mat.emissiveIntensity = style.glow * p * flicker * eyeLight();
     }
   });
 

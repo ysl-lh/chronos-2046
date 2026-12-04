@@ -4,6 +4,7 @@ import { EXHIBIT_BY_ID } from '../../src/data/exhibits';
 import { stability } from '../../src/store/memory';
 import { sanitizeProgress } from '../../src/store/progress';
 import { FOCUS, HOLOGRAMS, shortTitle } from '../../src/story/city/data';
+import { burnAt, FADE_END, FADE_START, fadeAt, vanishAt } from '../../src/story/fading/timeline';
 import { BEAT_IDS, clampStep, FUTURE_EXHIBITS, PAST_EXHIBITS, STORY, yearOf } from '../../src/story/script';
 import { novaState, remembers, restoration } from '../../src/story/state';
 import { STORY_TEXT } from '../../src/story/text';
@@ -131,5 +132,25 @@ describe('2046 city holograms', () => {
     expect(shortTitle('AlphaFold — Protein Structure Prediction')).toBe('AlphaFold');
     expect(shortTitle('SAHEL-AQUA, le dessalement solaire')).toBe('SAHEL-AQUA');
     expect(shortTitle('لقاحات mRNA (الحمض النووي الريبي المرسال)')).toBe('لقاحات mRNA');
+  });
+});
+
+describe('NOVA fading timeline', () => {
+  it('fades progressively, once, and holds', () => {
+    expect(fadeAt(0)).toBe(0);
+    expect(fadeAt(FADE_START)).toBe(0);
+    expect(fadeAt((FADE_START + FADE_END) / 2)).toBeCloseTo(0.5, 5);
+    expect(fadeAt(FADE_END)).toBe(1);
+    expect(fadeAt(60)).toBe(1);
+    for (let t = 0; t < FADE_END; t += 0.25) expect(fadeAt(t + 0.25)).toBeGreaterThanOrEqual(fadeAt(t));
+  });
+
+  it('burns the memory fragments one after another before NOVA has fully faded', () => {
+    for (let i = 0; i < 8; i++) {
+      expect(burnAt(i, vanishAt(i))).toBe(0);
+      expect(burnAt(i, vanishAt(i) + 10)).toBe(1);
+      if (i) expect(vanishAt(i)).toBeGreaterThan(vanishAt(i - 1));
+    }
+    expect(vanishAt(7)).toBeLessThan(FADE_END);
   });
 });
