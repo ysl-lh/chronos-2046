@@ -52,3 +52,20 @@ test('mobile: timeline is a readable list and the optional joystick can be enabl
   await page.getByTestId('modal-close').tap();
   await expect(page.getByTestId('touch-controls')).toBeVisible();
 });
+
+test('mobile: a discovery experiment fits the screen and keeps the main button reachable', async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId('mode-story').tap();
+  await page.evaluate(() => (window.__chronos as { game: { getState: () => { setStoryStep: (n: number) => void } } }).game.getState().setStoryStep(10));
+  await expect(page.getByTestId('story')).toHaveAttribute('data-step', 'greenwall');
+  await noHorizontalOverflow(page);
+  for (let i = 0; i < 11; i++) await page.getByTestId('lab-plant').tap();
+  await expect(page.getByTestId('story-discover')).toBeInViewport();
+  const box = (await page.getByTestId('story-discover').boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await page.getByTestId('story-discover').tap();
+  await expect(page.getByTestId('story-text')).toContainText('Je me souviens');
+  await noHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});

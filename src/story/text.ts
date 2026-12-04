@@ -2,6 +2,7 @@ import type { Lang } from '../data/types';
 import { useLang } from '../i18n';
 import type { CityField } from './city/data';
 import type { EraId } from './eras';
+import type { Attention, LabId } from './lab/labs';
 import type { BeatId, Question, Speaker, StoryQuestion } from './script';
 import { ar } from './text/ar';
 import { en } from './text/en';
@@ -44,6 +45,32 @@ export interface StoryText {
     fields: Record<CityField, string>;
     describe: string;
   };
+  lab: {
+    who: string;
+    experiment: string;
+    future: string;
+    locked: string;
+    recover: string;
+    plant: string;
+    planted: string;
+    guide: string;
+    strand: string;
+    rnaNote: string;
+    houses: string;
+    fold: string;
+    hint: string;
+    countries: string[];
+  };
+  labs: Record<LabId, LabText>;
+  attention: Attention;
+}
+
+export interface LabText {
+  who: string;
+  task: string;
+  done: string;
+  wrong: string;
+  future: string;
 }
 
 export const STORY_TEXT: Record<Lang, StoryText> = { fr, en, ar };
