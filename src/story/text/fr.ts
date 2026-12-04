@@ -78,4 +78,9 @@ export const fr: StoryText = {
     help: 'Remonte le temps jusqu’en 2006. Retrouve les vraies inventions qui ont rendu mon monde possible. Chacune me rendra un souvenir.',
     creator: 'Oui. Un jour, c’est toi qui m’inventeras. Tout ce que tu as appris cette nuit, tu le transmettras. Le futur n’est pas une prophétie : c’est toi qui le construis.',
   },
+  city: {
+    fields: { medicine: 'Médecine', science: 'Science', environment: 'Environnement', technology: 'Technologie' },
+    describe:
+      'Autour de toi, Nouakchott en 2046 — une ville imaginée : tours de pierre claire couvertes de jardins, champs solaires et tour solaire, usine de dessalement solaire au bord de l’océan, canal d’eau potable, train électrique et navettes silencieuses. Quatre hologrammes séparent les avancées réelles et sourcées des projections fictives.',
+  },
 };

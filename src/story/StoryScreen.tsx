@@ -9,6 +9,7 @@ import { Icon, KindBadge, LangSwitch, Modal } from '../ui/common';
 import { startMuseum } from '../ui/Intro';
 import { ExhibitBody } from '../ui/Panels';
 import { PledgeForm } from '../ui/Pledge';
+import { CityLegend } from './city/CityLegend';
 import { ERAS } from './eras';
 import { clampStep, lastStep, PAST_EXHIBITS, STORY, yearOf, type Question } from './script';
 import { novaState, remembers } from './state';
@@ -206,6 +207,7 @@ export function StoryScreen() {
       )}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(2,3,8,0.75)_100%)]" aria-hidden="true" />
       {beat.era === 'night' && <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-gradient-to-b from-[#05040c]/80 to-transparent" aria-hidden="true" />}
+      {beat.era === 'future' && <CityLegend />}
       {beat.era === 'faded' && <div className="anim-scan pointer-events-none fixed inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.03)_0px,rgba(255,255,255,0.03)_1px,transparent_1px,transparent_3px)]" aria-hidden="true" />}
 
       <header className="relative z-10 flex items-start justify-between gap-2 p-2.5 sm:gap-3 sm:p-5">

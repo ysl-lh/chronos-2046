@@ -78,4 +78,9 @@ export const en: StoryText = {
     help: 'Travel back to 2006. Find the real inventions that made my world possible. Each one will give me back a memory.',
     creator: 'Yes. One day, you will invent me. Everything you learned tonight, you will pass on. The future is not a prophecy: you are the one who builds it.',
   },
+  city: {
+    fields: { medicine: 'Medicine', science: 'Science', environment: 'Environment', technology: 'Technology' },
+    describe:
+      'Around you, Nouakchott in 2046 — an imagined city: pale stone towers covered in gardens, solar fields and a solar tower, a solar desalination plant by the ocean, a drinking-water canal, an electric train and quiet shuttles. Four holograms separate real, sourced achievements from fictional projections.',
+  },
 };

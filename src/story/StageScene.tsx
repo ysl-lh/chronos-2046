@@ -9,6 +9,8 @@ import { Nova } from '../nova/Nova';
 import { useGame, useQuality } from '../store/useGame';
 import { G } from '../world/materials';
 import { ProceduralEnvironment } from '../world/ProceduralEnvironment';
+import { Arrival } from './city/Arrival';
+import { City2046 } from './city/City2046';
 import { ERAS, type EraId } from './eras';
 import { clampStep, STORY } from './script';
 import { Bedroom, roomShot } from './room/Bedroom';
@@ -67,7 +69,7 @@ function Particles({ era, count }: { era: EraId; count: number }) {
     const e = ERAS[era];
     color.set(e.particles);
     material.color.lerp(color, ease(dt));
-    material.opacity += ((era === 'night' || era === 'portal' ? 0 : 0.75) - material.opacity) * ease(dt);
+    material.opacity += ((era === 'night' || era === 'portal' ? 0 : era === 'future' ? 0.3 : 0.75) - material.opacity) * ease(dt);
     rise.current += (e.rise - rise.current) * ease(dt);
     const a = geo.attributes.position as THREE.BufferAttribute;
     const step = rise.current * dt * 6 * m;
@@ -165,10 +167,13 @@ function Layout({ onScreen }: { onScreen: () => void }) {
     <>
       {nova.visible && (
         <group position={novaPos} scale={scale}>
-          <Nova emotion={nova.emotion} restore={nova.restore} speaking={speaking} />
+          <Arrival play={beat.id === 'meet'}>
+            <Nova emotion={nova.emotion} restore={nova.restore} speaking={speaking} />
+          </Arrival>
         </group>
       )}
       {beat.era === 'portal' && <TimeTunnel key={beat.id} dir={beat.id === 'farewell' ? -1 : 1} />}
+      {beat.era === 'future' && <City2046 beat={beat.id} />}
       {beat.era === 'night' && <Bedroom awake={beat.special === 'prompt'} onScreen={onScreen} />}
       {beat.exhibit && (
         <group position={showPos} scale={scale * 0.75}>
@@ -185,9 +190,20 @@ function Rig({ era }: { era: EraId }) {
   const look = useRef(new THREE.Vector3(0, 0.3, 0));
   const goal = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3() }), []);
   const since = useRef(0);
+  const arrived = useRef(Infinity);
+  const prevEra = useRef(era);
+  const camera = useThree((s) => s.camera);
   useEffect(() => {
     since.current = 0;
   }, [beat.id]);
+  useEffect(() => {
+    if (era === 'future' && prevEra.current === 'portal' && m === 1) {
+      arrived.current = 0;
+      camera.position.set(0, 2.8, 12.5);
+      look.current.set(0, 1.6, 0);
+    }
+    prevEra.current = era;
+  }, [era, camera, m]);
   useFrame(({ camera, clock, pointer, size }, dt) => {
     const t = clock.elapsedTime * m;
     const cam = camera as THREE.PerspectiveCamera;
@@ -205,6 +221,10 @@ function Rig({ era }: { era: EraId }) {
     } else {
       goal.pos.set(pointer.x * 0.3 * m + Math.sin(t * 0.2) * 0.15, 0.4 + pointer.y * 0.2 * m + Math.cos(t * 0.15) * 0.1, 7);
       goal.look.set(0, 0.3, 0);
+      if (era === 'future') {
+        arrived.current += dt;
+        k = ease(dt, 0.25 + 1.55 * THREE.MathUtils.smootherstep(arrived.current, 0, 7));
+      }
     }
     camera.position.lerp(goal.pos, k);
     look.current.lerp(goal.look, k);

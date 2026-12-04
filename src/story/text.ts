@@ -1,5 +1,6 @@
 import type { Lang } from '../data/types';
 import { useLang } from '../i18n';
+import type { CityField } from './city/data';
 import type { EraId } from './eras';
 import type { BeatId, Question, Speaker, StoryQuestion } from './script';
 import { ar } from './text/ar';
@@ -39,6 +40,10 @@ export interface StoryText {
   lines: Record<BeatId, string>;
   questions: Record<Question, string>;
   answers: Record<StoryQuestion, string>;
+  city: {
+    fields: Record<CityField, string>;
+    describe: string;
+  };
 }
 
 export const STORY_TEXT: Record<Lang, StoryText> = { fr, en, ar };

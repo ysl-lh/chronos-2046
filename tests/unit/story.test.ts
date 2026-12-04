@@ -3,6 +3,7 @@ import { chunks, pickVoice } from '../../src/audio/voice';
 import { EXHIBIT_BY_ID } from '../../src/data/exhibits';
 import { stability } from '../../src/store/memory';
 import { sanitizeProgress } from '../../src/store/progress';
+import { FOCUS, HOLOGRAMS, shortTitle } from '../../src/story/city/data';
 import { BEAT_IDS, clampStep, FUTURE_EXHIBITS, PAST_EXHIBITS, STORY, yearOf } from '../../src/story/script';
 import { novaState, remembers, restoration } from '../../src/story/state';
 import { STORY_TEXT } from '../../src/story/text';
@@ -104,5 +105,31 @@ describe('story progress', () => {
     expect(sanitizeProgress({ story: -1 }).story).toBe(0);
     expect(sanitizeProgress({ story: 'x' }).story).toBe(0);
     expect(sanitizeProgress({ story: 2.5 }).story).toBe(0);
+  });
+});
+
+describe('2046 city holograms', () => {
+  it('pair real, sourced achievements with clearly fictional projections', () => {
+    for (const h of HOLOGRAMS) {
+      expect(EXHIBIT_BY_ID[h.real].kind).toBe('historical');
+      expect(EXHIBIT_BY_ID[h.real].sources.length).toBeGreaterThan(0);
+      expect(EXHIBIT_BY_ID[h.real].year).toBeLessThanOrEqual(2026);
+      expect(EXHIBIT_BY_ID[h.fiction].inspiredBy).toContain(h.real);
+      expect(EXHIBIT_BY_ID[h.fiction].kind).toBe('fictional');
+      expect(EXHIBIT_BY_ID[h.fiction].year).toBeGreaterThan(2026);
+    }
+  });
+
+  it('highlights the hologram of the exhibit NOVA presents', () => {
+    for (const [beat, field] of Object.entries(FOCUS)) {
+      const id = STORY.find((b) => b.id === beat)?.exhibit;
+      expect(HOLOGRAMS.find((h) => h.field === field)?.fiction).toBe(id);
+    }
+  });
+
+  it('shortens titles for the panels', () => {
+    expect(shortTitle('AlphaFold — Protein Structure Prediction')).toBe('AlphaFold');
+    expect(shortTitle('SAHEL-AQUA, le dessalement solaire')).toBe('SAHEL-AQUA');
+    expect(shortTitle('لقاحات mRNA (الحمض النووي الريبي المرسال)')).toBe('لقاحات mRNA');
   });
 });
