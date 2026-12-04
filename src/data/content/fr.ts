@@ -2,10 +2,10 @@ import type { ContentPack } from '../types';
 
 export const fr: ContentPack = {
   intro: [
-    'Nous sommes en 2026. Une nuit de code comme les autres. Puis l’écran s’ouvre comme un œil.',
-    'Une intelligence inconnue vous entraîne à travers le temps — vingt ans plus loin, en 2046.',
-    'Vous vous réveillez au Musée de l’Humanité : quarante ans de découvertes, sculptés dans la lumière.',
-    'Mais le voyage du retour déchire vos souvenirs. Retrouvez-les avant qu’ils ne s’effacent.',
+    'Nouakchott, 2026. Une nuit comme les autres. Puis une IA inconnue s’allume sur l’écran d’un enfant.',
+    'Une question, et le voilà projeté vingt ans plus loin, en 2046, où l’attend NOVA, un petit robot.',
+    'Au retour, les souvenirs du futur s’effacent, et NOVA avec eux.',
+    'Pour sauver NOVA, il faut remonter jusqu’en 2006 et retrouver les vraies inventions de l’humanité.',
   ],
   ending: {
     title: 'Mémoire retrouvée',
@@ -73,7 +73,7 @@ export const fr: ContentPack = {
     },
     liion: {
       title: 'La batterie lithium-ion',
-      subtitle: 'Stocker l’énergie d’un monde rechargeable',
+      subtitle: 'Prix Nobel 2019 — une invention commercialisée dès 1991',
       problem: 'Faute de moyen léger et rechargeable de stocker l’énergie, il fallait consommer l’électricité à l’instant même où elle était produite — et les appareils portables restaient lourds.',
       achievement: 'Les travaux de John Goodenough, Stanley Whittingham et Akira Yoshino ont conduit à la batterie lithium-ion, commercialisée en 1991 et récompensée par le prix Nobel de chimie 2019.',
       impact: 'Les batteries lithium-ion alimentent téléphones, ordinateurs portables et véhicules électriques, et stockent de plus en plus d’énergie solaire et éolienne pour l’utiliser après la tombée de la nuit.',

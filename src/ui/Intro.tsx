@@ -5,6 +5,8 @@ import { goTourStep } from '../player/actions';
 import { player } from '../player/playerState';
 import { progressOf, STEPS, useLoader } from '../scenes/loader';
 import { useGame } from '../store/useGame';
+import { lastStep } from '../story/script';
+import { useStoryText } from '../story/text';
 import { SPAWN } from '../world/layout';
 import { LangSwitch, Modal } from './common';
 import { SettingsForm } from './Panels';
@@ -48,8 +50,19 @@ export function startMuseum(mode: 'guided' | 'free') {
   if (!s.onboarded && !s.jury) s.openPanel('onboarding');
 }
 
+export function startStory() {
+  const s = useGame.getState();
+  unlockAudio();
+  startAmbient();
+  sfx('open');
+  if (s.progress.story >= lastStep) s.setStoryStep(0);
+  s.setScreen('story');
+}
+
 export function Intro() {
   const t = useT();
+  const st = useStoryText();
+  const story = useGame((s) => s.progress.story);
   const content = useContent();
   const done = useLoader((s) => s.done);
   const webgl = useGame((s) => s.webgl);
@@ -116,10 +129,11 @@ export function Intro() {
           <h2 className="hud-label mb-2">{t.modesTitle}</h2>
           {!webgl && <p className="mb-3 border border-holo/40 bg-holo/10 px-3 py-2 text-sm text-holo-light">{t.webglMissing}</p>}
           <div className="space-y-2">
-            {webgl && <ModeButton index="01" primary tag={t.recommended} title={t.modeGuided} desc={t.modeGuidedDesc} disabled={!ready} onClick={() => startMuseum('guided')} testId="mode-guided" />}
-            {webgl && <ModeButton index="02" title={t.modeFree} desc={t.modeFreeDesc} disabled={!ready} onClick={() => startMuseum('free')} testId="mode-free" />}
+            <ModeButton index="01" primary tag={t.recommended} title={story > 0 && story < lastStep ? st.ui.resume : st.ui.adventure} desc={st.ui.adventureDesc} onClick={startStory} testId="mode-story" />
+            {webgl && <ModeButton index="02" title={t.modeGuided} desc={t.modeGuidedDesc} disabled={!ready} onClick={() => startMuseum('guided')} testId="mode-guided" />}
+            {webgl && <ModeButton index="03" title={t.modeFree} desc={t.modeFreeDesc} disabled={!ready} onClick={() => startMuseum('free')} testId="mode-free" />}
             <ModeButton
-              index={webgl ? '03' : '01'}
+              index={webgl ? '04' : '02'}
               title={t.accessibleMode}
               desc={t.modeAccessibleDesc}
               onClick={() => {

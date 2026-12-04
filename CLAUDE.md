@@ -17,16 +17,18 @@ Node 18 is the local runtime, which is why Vite 6 (not 7) is used.
 ## Architecture
 - `src/data` — exhibit metadata (`exhibits.ts`), content types, localized content packs (`content/en|fr|ar.ts`).
 - `src/i18n` — UI strings and `useT()` / `useContent()` hooks.
-- `src/store` — Zustand store (`useGame`) persisted to localStorage; pure progress logic in `progress.ts` (unit tested).
+- `src/store` — Zustand store (`useGame`) persisted to localStorage; pure progress logic in `progress.ts` and fading-memory / pledge logic in `memory.ts` (unit tested).
 - `src/world` — museum layout (`layout.ts`: rooms, doors, wall boxes, exhibit placements), architecture meshes, procedural textures, materials.
 - `src/exhibits` — one procedural model per `ModelKey`, pedestal/label wrapper, interaction targets.
 - `src/player` — controller (drag-to-look, optional FPS), collision (`collision.ts`), click navigation (`navigation.ts`: BFS fly-to, unit tested), `actions.ts` (approach/tour/portal), pointer lock, touch input.
 - `src/shaders` — portal and hologram GLSL.
 - `src/scenes` — `IntroScene` (landing portal) and `MuseumScene` (lazy-loaded).
+- `src/story` — V2 adventure: `script.ts` (beats, data only), `state.ts` (NOVA memory/emotion, pure), `eras.ts`, `text/` (FR/EN/AR), `StoryScreen` (HTML UI) and `StageScene` (one lazy canvas).
+- `src/nova` — NOVA: `emotion.ts` (render-agnostic), `NovaPlaceholder` (procedural), `NovaGlb` (lazy, enabled by `config.ts`), `Nova` (picks the renderer, falls back to the placeholder).
 - `src/ui` — welcome (`Intro`), HUD + nav bar, tour card, map, onboarding, jury panel, Sahel simulator, panels, accessible HTML museum, ending.
 - `src/hooks`, `src/utils`, `src/fonts.ts` — media-query hook, distance-culling hook, self-hosted font loading.
 - Defaults: French; progress/settings in `localStorage`; jury mode (`?jury`) never persists its progress (see `useGame` `partialize`).
-- `src/audio` — Web Audio synthesized ambience and SFX (no audio files).
+- `src/audio` — Web Audio synthesized ambience and SFX (no audio files); `voice.ts` speech synthesis for NOVA (subtitles always shown).
 - `tests/unit` (Vitest), `tests/e2e` (Playwright; uses `?e2e` hooks exposed on `window.__chronos`).
 
 Player position is kept in a mutable module object (`src/player/playerState.ts`) — not React state — so the minimap and HUD can read it without re-rendering.

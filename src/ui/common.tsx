@@ -171,14 +171,14 @@ export function Icon({ name, className = 'h-4 w-4' }: { name: keyof typeof paths
   );
 }
 
-export function LangSwitch({ className = '', size = 'md' }: { className?: string; size?: 'sm' | 'md' }) {
+export function LangSwitch({ className = '', size = 'md', compact = false }: { className?: string; size?: 'sm' | 'md'; compact?: boolean }) {
   const t = useT();
   const lang = useGame((s) => s.settings.lang);
   const update = useGame((s) => s.updateSettings);
-  const items: { value: 'fr' | 'ar' | 'en'; label: string }[] = [
-    { value: 'fr', label: 'Français' },
-    { value: 'ar', label: 'العربية' },
-    { value: 'en', label: 'English' },
+  const items: { value: 'fr' | 'ar' | 'en'; label: string; short: string }[] = [
+    { value: 'fr', label: 'Français', short: 'FR' },
+    { value: 'ar', label: 'العربية', short: 'ع' },
+    { value: 'en', label: 'English', short: 'EN' },
   ];
   return (
     <div role="group" aria-label={t.langLabel} className={`flex ${className}`} dir="ltr">
@@ -187,15 +187,25 @@ export function LangSwitch({ className = '', size = 'md' }: { className?: string
           key={i.value}
           lang={i.value}
           aria-pressed={lang === i.value}
+          aria-label={compact ? i.label : undefined}
           data-testid={`lang-${i.value}`}
           onClick={() => {
             update({ lang: i.value });
             sfx('click');
           }}
-          className={`-ms-px min-h-[40px] border px-3 font-sans transition-colors first:ms-0 ${size === 'sm' ? 'text-xs' : 'text-sm sm:px-4'} ${lang === i.value ? 'z-10 border-gold bg-gold/20 text-gold-light' : 'border-white/20 text-white/75 hover:border-holo/60 hover:text-white'}`}
+          className={`-ms-px min-h-[40px] border font-sans ${compact ? 'min-w-[40px] px-2 sm:px-3' : 'px-3'} transition-colors first:ms-0 ${size === 'sm' ? 'text-xs' : 'text-sm sm:px-4'} ${lang === i.value ? 'z-10 border-gold bg-gold/20 text-gold-light' : 'border-white/20 text-white/75 hover:border-holo/60 hover:text-white'}`}
           style={{ letterSpacing: 0 }}
         >
-          {i.label}
+          {compact ? (
+            <>
+              <span className="sm:hidden" aria-hidden="true">
+                {i.short}
+              </span>
+              <span className="max-sm:hidden">{i.label}</span>
+            </>
+          ) : (
+            i.label
+          )}
         </button>
       ))}
     </div>

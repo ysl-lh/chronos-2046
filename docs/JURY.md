@@ -16,11 +16,11 @@ Live: https://chronos-2046.vercel.app · Code: https://github.com/ysl-lh/chronos
 
 **1:20 – Histoire réelle vs futur fictif (30 s).** « 12 œuvres historiques 2007–2021, sourcées. 8 scénarios 2027–2046 clairement étiquetés *fictifs*. » *(Mode jury : « Œuvre fictive » → SAHEL-AQUA ; manipuler le simulateur : panneaux solaires → litres d’eau → personnes servies, hypothèses affichées.)*
 
-**1:50 – Frise & défis (20 s).** « Frise 2006–2046 : réel à gauche, imaginé à droite ; chaque œuvre relie le passé à ses futurs possibles. Les défis donnent un indice qui renvoie à l’œuvre concernée. » *(Jury : Frise, puis Terminal de connaissance.)*
+**1:50 – Le temps presse (20 s).** « Comme le dit le sujet, les souvenirs du futur s’effacent : tant qu’on n’a rien découvert, la jauge *Mémoire du futur* est vide et les œuvres fictives sont brouillées, sur des socles fantômes. Seules les découvertes les retiennent : chaque réussite réelle retrouvée ancre les œuvres qu’elle a inspirées, dans le musée comme dans la mémoire de NOVA — comprendre le passé pour retenir l’avenir. » *(Jury : « Effacement des souvenirs », puis ouvrir l’œuvre : bloc « Souvenir instable ».)*
 
 **2:10 – Arabe & accessibilité (30 s).** « Passage à l’arabe en direct : interface en miroir, typographie arabe, panneaux 3D en arabe. Clavier, lecteurs d’écran, mouvements réduits, contraste. » *(Basculer FR → AR ; ouvrir le Musée accessible.)*
 
-**2:40 – Final (20 s).** « Le portail final : 2046 → 2026. Les souvenirs rapportés, et une conviction : l’avenir n’est pas une prophétie, c’est une somme de choix. » *(Jury : « Portail final ».)*
+**2:40 – Final (20 s).** « Le portail final : 2046 → 2026. Et un appel aux Nuitudiants : chaque visiteur écrit *son* œuvre pour 2046, exposée dans le hall à côté de la plaque de la 20ᵉ édition. » *(Jury : « Portail final », puis « Votre œuvre pour 2046 ».)*
 
 ---
 
@@ -34,11 +34,11 @@ Live: https://chronos-2046.vercel.app · Code: https://github.com/ysl-lh/chronos
 
 **1:20 – الواقع مقابل الخيال (30 ث).** «12 عملًا تاريخيًا موثّقًا بمصادر (2007–2021)، و8 سيناريوهات مستقبلية (2027–2046) موسومة بوضوح بأنها خيالية.» *(وضع اللجنة: «عمل خيالي» ← ساحل-أكوا؛ جرّبوا المحاكي: ألواح شمسية ← لترات الماء ← عدد المستفيدين، والافتراضات معلنة.)*
 
-**1:50 – الخط الزمني والتحديات (20 ث).** «خط زمني 2006–2046: الواقع على جانب والمتخيَّل على الآخر، وكل عمل يربط الماضي بمستقبله المحتمل. وعند الخطأ في التحدي يظهر تلميح يقود إلى العمل المعني.»
+**1:50 – الوقت يداهمنا (20 ث).** «كما يقول الموضوع، ذكريات المستقبل تتلاشى: مؤشر *ذاكرة المستقبل* ينخفض والأعمال الخيالية تتشوّش. ولترسيخها يجب اكتشاف الإنجازات الحقيقية التي انبثقت منها — نفهم الماضي لنحفظ المستقبل.» *(وضع اللجنة: «تلاشي الذكريات».)*
 
 **2:10 – العربية وإتاحة الوصول (30 ث).** «تبديل فوري إلى العربية: واجهة معكوسة، خط عربي، ولافتات ثلاثية الأبعاد بالعربية. ولوحة المفاتيح وقارئات الشاشة وتقليل الحركة والتباين.» *(بدّلوا FR ← AR، ثم افتحوا المتحف الميسَّر.)*
 
-**2:40 – الخاتمة (20 ث).** «البوابة الأخيرة: من 2046 إلى 2026. نحمل ذكرياتنا وقناعة واحدة: المستقبل ليس نبوءة بل حصيلة خياراتنا.» *(وضع اللجنة: «البوابة النهائية».)*
+**2:40 – الخاتمة (20 ث).** «البوابة الأخيرة: من 2046 إلى 2026. ونداء إلى المشاركين: يكتب كل زائر *عمله* لعام 2046، فيُعرض في البهو بجانب لوحة الدورة العشرين.» *(وضع اللجنة: «البوابة النهائية».)*
 
 ---
 
@@ -59,16 +59,19 @@ A museum that **needs no 3D model file**: every mesh, material and texture is ge
 - The SAHEL-AQUA simulator is an illustrative estimate; its assumptions (80 % efficiency, 1.5 kWh/m³, 20 L per person per day) are displayed next to the result.
 - Accessibility and educational content are never gated behind gameplay: memories and the portal are optional progression.
 
-## 6. How the project meets the competition scenario
-| Requirement (from the brief) | Where |
+## 6. How the project meets the official brief (Nuit de l’Info 2026 — « la 20ème édition »)
+| Sentence of the brief | Where |
 |---|---|
-| Fully procedural 3D, no Blender / external models | `src/exhibits/models.tsx`, `src/world/*`, no GLTF/GLB/FBX/OBJ in the repo |
-| Static frontend, Vercel, no secrets | `vercel.json`, no backend, no env vars |
-| Historical accuracy and sources; future labelled fictional | `src/data/exhibits.ts`, `KindBadge`, fictional note, timeline split |
-| Educational content never gated | Accessible museum, journal/timeline openable from the start, jury mode |
-| Sound never before a gesture | `src/audio/engine.ts` unlocked by user input |
-| Accessibility | HTML museum, ARIA dialogs, keyboard, reduced motion, contrast, labels |
-| Multilingual | FR (default) / AR (RTL) / EN, live switching, persisted |
-| Story of the visitor pulled 2026 → 2046 | Intro, memory gameplay, 2046 → 2026 ending |
+| « créer votre musée des réussites de l’Humanité » | 3D museum (lobby + 4 themed wings, 20 exhibits) and an identical accessible HTML museum |
+| « Que s’est-il passé entre 2006 et 2046 ? » | 12 sourced historical exhibits, 8 labelled fictional scenarios 2031–2046, split timeline |
+| « en saisissant n’importe quoi dans le prompt d’une obscure IA, vous vous êtes retrouvé projeté vingt ans dans le futur » | Intro story (2026 → 2046), portal, ending countdown 2046 → 2026 |
+| « Visites guidées » | 12-stop guided tour with click-to-travel camera |
+| « salles thématiques » | Health, Energy & environment, Technology, Space wings |
+| « expositions permanentes ou éphémères » | Permanent wings + *Exposition éphémère de cette nuit*: a lobby plaque that features a different exhibit every day (`ephemeralExhibit`) |
+| « vos souvenirs du futur commencent déjà à s’effacer. Le temps presse. » | *Mémoire du futur*: no timer: unanchored fictional exhibits stand on ghost pedestals (wireframe hologram, static veil, scrambled 3D label) and the HUD gauge follows discoveries only. Recovering the real exhibits they are `inspiredBy` anchors them; the same measure drives NOVA's memory in the adventure (`src/store/memory.ts`, `src/story/state.ts`, unit-tested). Text in panels and in the accessible museum never fades; the effect can be turned off in settings |
+| « un musée ouvert à toutes et tous, accessible au plus grand nombre » | Click/tap navigation, accessible HTML museum, FR / AR (RTL) / EN, reduced motion, contrast, keyboard, ARIA |
+| « guider les Nuitudiants d’aujourd’hui pour contribuer à façonner l’avenir » | *Votre œuvre pour 2046*: on the ending screen (and in the accessible museum) each visitor writes the achievement they want to build; it is exhibited on the lobby plaque (stored only in `localStorage`) |
+| « la 20ème édition » | Lobby plaque *La Nuit de l’Info · 20ᵉ édition* |
+| « transmettre, inspirer » | Key idea first, depth on demand, sources, « inspired by / leads to » links, SAHEL-AQUA simulator, knowledge challenges with hints |
 
-*Note:* the official Nuit de l’Info 2026 text could not be retrieved online; compliance is documented against the scenario provided in the project brief.
+Technical constraints kept: no external 3D model, static frontend on Vercel, no backend, no secrets, sound only after a user gesture.

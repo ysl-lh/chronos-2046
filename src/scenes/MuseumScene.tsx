@@ -2,13 +2,13 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Exhibits } from '../exhibits/Exhibits';
 import { useMedia } from '../hooks/useMedia';
 import { FirstPerson } from '../player/FirstPerson';
 import { useGame, useQuality, type EffectiveQuality } from '../store/useGame';
 import { Architecture } from '../world/Architecture';
 import { WORLD_BOUNDS } from '../world/layout';
+import { ProceduralEnvironment } from '../world/ProceduralEnvironment';
 
 const FOG: Record<string, string> = { lobby: '#05060c', health: '#02130e', energy: '#150b04', technology: '#050822', space: '#08051f' };
 const LEVELS: EffectiveQuality[] = ['low', 'medium', 'high'];
@@ -43,26 +43,6 @@ function Dust({ count }: { count: number }) {
   return <points geometry={geo} material={material} frustumCulled={false} />;
 }
 
-function ProceduralEnvironment({ intensity }: { intensity: number }) {
-  const { gl, scene } = useThree();
-  useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const env = pmrem.fromScene(room, 0.04).texture;
-    scene.environment = env;
-    room.dispose();
-    pmrem.dispose();
-    return () => {
-      scene.environment = null;
-      env.dispose();
-    };
-  }, [gl, scene]);
-  useEffect(() => {
-    scene.environmentIntensity = intensity;
-  }, [scene, intensity]);
-  return null;
-}
-
 function Precompile() {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
@@ -95,9 +75,10 @@ export default function MuseumScene() {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.15;
         const el = gl.domElement;
+        useGame.getState().setContextLost(false);
         el.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
-          useGame.getState().setContextLost(true);
+          if (el.isConnected) useGame.getState().setContextLost(true);
         });
         el.addEventListener('webglcontextrestored', () => useGame.getState().setContextLost(false));
       }}

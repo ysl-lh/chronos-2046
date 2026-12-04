@@ -59,3 +59,35 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] Responsive timeline (list on phones), new ending (2046 → 2026), contrast fixes
 - [x] Unit tests (navigation reachability, tour data, jury safety) and rewritten Playwright suites (desktop + mobile, FR/AR)
 - [ ] Real-GPU profiling on physical devices (not available in this environment)
+
+## Phase C — Alignment with the official brief (branch `chronos-v2`)
+- [x] Fading memories of the future: unanchored fictional exhibits fade (veil, scrambled label, HUD gauge); real exhibits anchor them; panels/accessible text never fade; setting to disable
+- [x] Visitor pledge « Votre œuvre pour 2046 » (ending + accessible museum), exhibited on a lobby plaque with the 20th-edition tribute; never persisted in jury mode
+- [x] Ephemeral exhibition: a lobby plaque that features a different exhibit each day
+- [x] Jury demo step « Effacement des souvenirs »; onboarding step « Le temps presse »
+- [x] Lithium-ion subtitle clarifies Nobel 2019 vs 1991 commercialisation
+- [x] Fix: context-loss overlay shown after returning from the ending
+- [x] `docs/JURY.md` compliance table against the official brief
+- [ ] « Collection insolite » (citizen science, happy accidents — Foldit, Galaxy Zoo…) with verified sources
+- [ ] Real exhibits 2022–2026 (e.g. NIF ignition, DART, R21 malaria vaccine) — needs new models and wing slots
+
+## Phase V2 — « The Forgotten Future » (branch `v2-forgotten-future`)
+- [x] Story engine driven by data (`src/story/script.ts`, 19 beats): Nouakchott 2026 → 2046 → 2026 → 2006 → 2026, chronological origins
+- [x] NOVA restored by real discoveries (`src/story/state.ts`, unit-tested), no timer; each discovery is added to the museum progress
+- [x] Interactive questions (answers reuse the sourced exhibit texts), fiction/real/story labels on every screen
+- [x] Speech synthesis with subtitles (`src/audio/voice.ts`), voice setting, text-only fallback
+- [x] Time-warp transitions, one canvas with per-era atmosphere, works without WebGL
+- [x] NOVA split into emotion model / placeholder renderer / GLB-ready renderer (`src/nova`, `docs/NOVA_GLB.md`)
+- [x] Story text FR / EN / AR with parity test; e2e `story.spec.ts`
+- [x] Opening scene: procedural bedroom in Nouakchott (`src/story/room`): desk, PC, animated AI screen shader, window on the city at night, warm/blue lighting with shadows, slow camera moves; dialog panel without stray scrollbars
+- [x] Opening scene polish: procedural Mauritanian child at the desk (daraa, breathing, head moves, typing via 2-bone IK), rounded props, contact shadows, clickable AI screen (Next button kept), mobile framing on the computer, compact story header on mobile
+- [x] Time portal: procedural GLSL tunnel (blue/gold flows, rings, sparkles, bright vortex core), floating clocks, years flying past (2026→2046, reversed on the way back), camera roll and rush on entry; era transitions with light streaks and a flash tinted by the destination era
+- [x] 2046 arrival: procedural Nouakchott 2046 (`src/story/city`): golden-hour sky and Atlantic shaders, sand-stone towers with garden terraces, Museum of Humanity dome, PV field, solar tower and wind turbines, SAHEL-AQUA desalination plant feeding a drinking-water canal, maglev and electric shuttles, palms and a Great Green Wall belt; four holograms (medicine, science, environment, technology) pair a real, sourced exhibit with the fictional projection it inspired (`inspiredBy`); NOVA materializes in a light beam; screen-reader description; quality-scaled density
+- [x] NOVA fading scene: progressive sadness (head bowed, drooping and dimming eyes), noise disintegration with glowing edges and particles sampled from NOVA's own meshes (`src/nova/fx.ts`, `DissolveParticles`, shared with the future GLB), 2046 memory fragments burning away one by one, 2046 sky and skyline draining of colour, camera push-in during her last words, soft golden transition into the 2006 mission
+- [x] Discovery labs 2006–2026 (`src/story/lab`): one procedural scene per real discovery (Sahel dunes and the 11-country tree belt, CRISPR gene lab, Transformer attention space, solar field and village, AlphaFold protein lab); year, inventors/teams, problem, impact; one accessible HTML experiment each (plant, match the RNA guide, resolve a pronoun by attention, predict the ×9 from IRENA's −89 %, fold to the measured shape) mirrored in 3D, hints after two misses; recovering the memory is unlocked by the experiment and sends a golden fragment flying to NOVA; NOVA goes worried → curious → calm, amazed on success, joyful once remembered; gauge shows +% gains and years; link to the imagined 2046 labelled as fiction; side panel on wide screens, bottom panel on phones; FR/EN/AR, RTL, no-WebGL and keyboard paths
+- [ ] Real discoveries dated 2022–2026 in the journey (needs new, verified sources — see PROGRESS)
+- [x] NOVA GLB integration prepared: verified asset, emotion → clip mapping, Talk layered on the voice, dissolve and memory recall, desktop/portrait framing, procedural fallback (`src/nova/NovaGlb.tsx`, `rig.ts`, `tests/unit/nova.test.ts`)
+- [ ] Enable the NOVA GLB (`NOVA_GLB_URL`) once the selected challenges' rules allow an external 3D model; then update CLAUDE.md and docs/JURY.md
+- [ ] Jury panel steps and `docs/JURY.md` for the adventure
+- [x] One memory for the adventure and the museum: the fading timer is gone, `inspiredBy` stability drives the HUD gauge, the veils, NOVA's memory and ghost pedestals for unanchored fictional exhibits (still clickable, text never fades, setting to disable)
+- [ ] Native-speaker review of the Arabic story text

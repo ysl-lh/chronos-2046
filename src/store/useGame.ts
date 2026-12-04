@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Lang, WingId } from '../data/types';
+import { sanitizePledge } from './memory';
 import { discover, emptyProgress, sanitizeProgress, solve, type Progress } from './progress';
 
-export type Screen = 'intro' | 'museum' | 'accessible' | 'ending';
+export type Screen = 'intro' | 'story' | 'museum' | 'accessible' | 'ending';
 export type Panel = 'exhibit' | 'journal' | 'timeline' | 'challenges' | 'quiz' | 'settings' | 'help' | 'pause' | 'reset' | 'map' | 'onboarding' | null;
 export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export type EffectiveQuality = Exclude<Quality, 'auto'>;
@@ -19,6 +20,8 @@ export interface Settings {
   hints: boolean;
   minimap: boolean;
   fps: boolean;
+  memoryFade: boolean;
+  voice: boolean;
 }
 
 export type Focus = { kind: 'exhibit'; id: string } | { kind: 'quiz'; wing: WingId } | { kind: 'portal' } | null;
@@ -44,6 +47,8 @@ interface GameState {
   onboarded: boolean;
   jury: boolean;
   juryBackup: Progress | null;
+  pledge: string;
+  pledgeBackup: string | null;
   toast: Toast | null;
   pulse: number;
   locked: boolean;
@@ -63,6 +68,8 @@ interface GameState {
   solveQuiz: (wing: WingId) => void;
   finishEnding: () => void;
   resetProgress: () => void;
+  setPledge: (text: string) => void;
+  setStoryStep: (n: number) => void;
   updateSettings: (s: Partial<Settings>) => void;
   setFocus: (f: Focus) => void;
   setHover: (f: Focus) => void;
@@ -108,6 +115,8 @@ export const defaultSettings = (): Settings => ({
   hints: true,
   minimap: true,
   fps: false,
+  memoryFade: true,
+  voice: true,
 });
 
 export const useGame = create<GameState>()(
@@ -128,6 +137,8 @@ export const useGame = create<GameState>()(
       onboarded: false,
       jury: false,
       juryBackup: null,
+      pledge: '',
+      pledgeBackup: null,
       toast: null,
       pulse: 0,
       locked: false,
@@ -157,7 +168,9 @@ export const useGame = create<GameState>()(
       },
       solveQuiz: (wing) => set((s) => ({ progress: solve(s.progress, wing) })),
       finishEnding: () => set((s) => ({ progress: { ...s.progress, endingSeen: true } })),
-      resetProgress: () => set({ progress: emptyProgress(), tour: false, tourStep: 0, toast: null, navIndex: -1 }),
+      resetProgress: () => set({ progress: emptyProgress(), pledge: '', tour: false, tourStep: 0, toast: null, navIndex: -1 }),
+      setPledge: (text) => set({ pledge: sanitizePledge(text) }),
+      setStoryStep: (story) => set((s) => (s.progress.story === story ? {} : { progress: { ...s.progress, story: Math.max(0, story) } })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       setFocus: (focus) => {
         const f = get().focus;
@@ -177,8 +190,26 @@ export const useGame = create<GameState>()(
         if (get().navBusy !== navBusy) set({ navBusy });
       },
       setOnboarded: () => set({ onboarded: true }),
-      enterJury: () => set((s) => ({ jury: true, juryBackup: s.jury ? s.juryBackup : s.progress, progress: emptyProgress(), tour: false, tourStep: 0 })),
-      exitJury: () => set((s) => ({ jury: false, progress: s.juryBackup ?? s.progress, juryBackup: null, tour: false, tourStep: 0 })),
+      enterJury: () =>
+        set((s) => ({
+          jury: true,
+          juryBackup: s.jury ? s.juryBackup : s.progress,
+          pledgeBackup: s.jury ? s.pledgeBackup : s.pledge,
+          progress: emptyProgress(),
+          pledge: '',
+          tour: false,
+          tourStep: 0,
+        })),
+      exitJury: () =>
+        set((s) => ({
+          jury: false,
+          progress: s.juryBackup ?? s.progress,
+          pledge: s.pledgeBackup ?? s.pledge,
+          juryBackup: null,
+          pledgeBackup: null,
+          tour: false,
+          tourStep: 0,
+        })),
       setLocked: (locked) => set({ locked }),
       setTravelling: (travelling) => set({ travelling, panel: null, stack: [], focus: null }),
       setWebgl: (webgl) => set({ webgl }),
@@ -193,6 +224,7 @@ export const useGame = create<GameState>()(
       partialize: (s) => ({
         settings: s.settings,
         progress: s.jury && s.juryBackup ? s.juryBackup : s.progress,
+        pledge: s.jury ? (s.pledgeBackup ?? '') : s.pledge,
         tour: s.jury ? false : s.tour,
         tourStep: s.jury ? 0 : s.tourStep,
         onboarded: s.onboarded,
@@ -203,6 +235,7 @@ export const useGame = create<GameState>()(
           ...current,
           settings: { ...current.settings, ...(p.settings ?? {}) },
           progress: sanitizeProgress(p.progress),
+          pledge: sanitizePledge(p.pledge),
           tour: p.tour === true,
           tourStep: typeof p.tourStep === 'number' ? Math.max(0, Math.min(13, p.tourStep)) : 0,
           onboarded: p.onboarded === true,

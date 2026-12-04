@@ -175,11 +175,19 @@ export const LOBBY_COLUMNS: Circle[] = Array.from({ length: 8 }, (_, i) => {
   return { x: Math.sin(a) * 10.5, z: Math.cos(a) * 10.5, r: 0.75 };
 });
 
+const PLAQUE_OFFSET = 11.4;
+
+export const PLAQUES: Record<'edition' | 'ephemeral', { x: number; z: number; rotY: number }> = {
+  edition: { x: PLAQUE_OFFSET, z: -PLAQUE_OFFSET, rotY: Math.atan2(-PLAQUE_OFFSET, PLAQUE_OFFSET) },
+  ephemeral: { x: -PLAQUE_OFFSET, z: -PLAQUE_OFFSET, rotY: Math.atan2(PLAQUE_OFFSET, PLAQUE_OFFSET) },
+};
+
 export const CIRCLE_COLLIDERS: Circle[] = [
   { ...PORTAL },
   ...LOBBY_COLUMNS,
   ...PLACEMENTS.map((p) => ({ x: p.x, z: p.z, r: 1.15 })),
   ...WING_IDS.map((w) => ({ ...QUIZ_POINTS[w], r: 1.0 })),
+  ...Object.values(PLAQUES).map((p) => ({ x: p.x, z: p.z, r: 1.1 })),
 ];
 
 export function roomAt(x: number, z: number): Room | null {

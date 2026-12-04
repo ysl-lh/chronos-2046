@@ -174,3 +174,26 @@ export function getTexture(pattern: Pattern, repeat = 1, size = 512): THREE.Canv
 }
 
 export const ALL_PATTERNS: Pattern[] = ['atrium', 'hex', 'sand', 'circuit', 'stars', 'panel', 'corridor'];
+
+let noise: THREE.CanvasTexture | null = null;
+
+export function noiseTexture(): THREE.CanvasTexture {
+  if (noise) return noise;
+  const n = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = n;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const img = ctx.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) {
+      const row = Math.floor(i / n);
+      const v = Math.random() * 255;
+      img.data.set([v, v, v, row % 3 === 0 ? 40 : 90 + Math.random() * 165], i * 4);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  noise = new THREE.CanvasTexture(canvas);
+  noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+  noise.repeat.set(2, 5);
+  return noise;
+}

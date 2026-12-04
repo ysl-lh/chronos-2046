@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { EXHIBITS, EXHIBIT_BY_ID, REQUIRED_MEMORIES } from '../data/exhibits';
+import { EXHIBITS, EXHIBIT_BY_ID, LEADS_TO, REQUIRED_MEMORIES } from '../data/exhibits';
 import { fmt, useContent, useT } from '../i18n';
 import { goLobby, openPanelFromGame, stepExhibit } from '../player/actions';
 import { isTouchDevice } from '../player/pointerLock';
+import { futureMemory } from '../store/memory';
 import { isPortalUnlocked, memoriesMissing, nextObjective } from '../store/progress';
 import { useGame } from '../store/useGame';
 import { Icon } from './common';
@@ -56,12 +57,18 @@ function MemoryToast() {
     return () => clearTimeout(id);
   }, [toast, dismiss]);
   if (!toast) return null;
+  const anchors = LEADS_TO[toast.exhibitId] ?? [];
   return (
     <div key={toast.key} className="pointer-events-none fixed inset-x-0 top-20 z-50 flex justify-center px-4 anim-fade-up sm:top-24" role="status" aria-live="polite" data-testid="memory-toast">
       <div className="hud-panel max-w-lg px-5 py-3 text-center">
         <p className="hud-label text-gold-light">◆ {t.memoryRecovered}</p>
         <p className="mt-1 font-display text-lg text-white">{content.exhibits[toast.exhibitId].title}</p>
         <p className="mt-1 hidden font-display text-sm italic text-gold-light/80 sm:block">{content.exhibits[toast.exhibitId].memory}</p>
+        {anchors.length > 0 && (
+          <p className="mt-1 font-mono text-[11px] text-holo-light" data-testid="toast-anchors">
+            {fmt(t.anchorsToast, { list: anchors.map((a) => content.exhibits[a].title).join(' · ') })}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -125,6 +132,26 @@ function MemoryCounter() {
         <circle cx="24" cy="24" r={r} fill="none" stroke="#d9a441" strokeWidth="2" strokeDasharray={c} strokeDashoffset={c * (1 - n / total)} className="transition-all duration-700" />
         <circle cx="24" cy="24" r={r} fill="none" stroke="#3fb8ff" strokeWidth="2" strokeDasharray={`1 ${c}`} strokeDashoffset={-c * (REQUIRED_MEMORIES / total)} />
       </svg>
+    </div>
+  );
+}
+
+function FutureMemory() {
+  const t = useT();
+  const discovered = useGame((s) => s.progress.discovered);
+  const fade = useGame((s) => s.settings.memoryFade);
+  if (!fade) return null;
+  const value = Math.round(futureMemory(discovered) * 100);
+  const low = value < 40;
+  return (
+    <div className="w-28 sm:w-40" data-testid="future-memory">
+      <p className="flex justify-between font-mono text-[9px] uppercase tracking-[0.15em] text-holo-light sm:text-[10px]">
+        <span>{t.futureMemory}</span>
+        <span className={low ? 'text-red-300' : ''}>{value}%</span>
+      </p>
+      <div role="meter" aria-label={t.futureMemory} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="mt-1 h-1 w-full bg-white/10">
+        <div className={`h-full transition-all duration-1000 ${low ? 'bg-red-400/80' : 'bg-holo'}`} style={{ width: `${value}%` }} />
+      </div>
     </div>
   );
 }
@@ -202,6 +229,7 @@ export function Hud() {
             <Icon name="menu" className="h-5 w-5" />
           </button>
         </div>
+        <FutureMemory />
         <nav className="pointer-events-auto hidden gap-1 sm:flex" aria-label="HUD">
           {desk.map((b) => (
             <button

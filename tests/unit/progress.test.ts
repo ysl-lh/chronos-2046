@@ -42,6 +42,7 @@ describe('progress', () => {
       discovered: ['crispr'],
       solved: ['space'],
       endingSeen: false,
+      story: 0,
     });
   });
 });

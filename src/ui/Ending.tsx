@@ -1,28 +1,12 @@
 import { useEffect, useState } from 'react';
 import { EXHIBITS } from '../data/exhibits';
+import { useCountdown } from '../hooks/useCountdown';
 import { fmt, useContent, useT } from '../i18n';
 import { player } from '../player/playerState';
 import { useGame } from '../store/useGame';
 import { SPAWN } from '../world/layout';
 import { LangSwitch } from './common';
-
-function useCountdown(from: number, to: number, ms: number, instant: boolean) {
-  const [year, setYear] = useState(instant ? to : from);
-  useEffect(() => {
-    if (instant) return;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const u = Math.min(1, (now - start) / ms);
-      const e = 1 - Math.pow(1 - u, 3);
-      setYear(Math.round(from + (to - from) * e));
-      if (u < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [from, to, ms, instant]);
-  return year;
-}
+import { PledgeForm } from './Pledge';
 
 export function Ending() {
   const t = useT();
@@ -84,6 +68,9 @@ export function Ending() {
               <p className="text-sm text-white/70">{t.endingNothing}</p>
             )}
             <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-white/60">{fmt(t.endingStats, { n: progress.discovered.length, total: EXHIBITS.length, q: progress.solved.length })}</p>
+            <div className="mt-6">
+              <PledgeForm />
+            </div>
           </section>
         )}
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

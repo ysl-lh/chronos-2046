@@ -227,3 +227,20 @@ test('settings persist (reduced motion, quality, advanced controls)', async ({ p
   await expect(page.getByTestId('set-quality-low')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('set-fps')).toHaveAttribute('aria-checked', 'true');
 });
+
+test('fading memories, ephemeral exhibition and visitor pledge', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('mode-accessible').click();
+  await expect(page.getByTestId('a11y-ephemeral')).toBeVisible();
+  const sahel = page.getByTestId('a11y-sahel');
+  await expect(sahel.getByTestId('memory-anchor')).toContainText('Souvenir instable · 0 %');
+  await page.getByTestId('recover-greenwall').click();
+  await page.getByTestId('recover-solar').click();
+  await expect(sahel.getByTestId('memory-anchor')).toContainText('Souvenir ancré · 100 %');
+  await page.getByTestId('pledge-input').fill('Une école du code dans chaque village');
+  await page.getByTestId('pledge-save').click();
+  await expect(page.getByTestId('pledge-status')).not.toBeEmpty();
+  await page.reload();
+  await page.getByTestId('mode-accessible').click();
+  await expect(page.getByTestId('pledge-input')).toHaveValue('Une école du code dans chaque village');
+});

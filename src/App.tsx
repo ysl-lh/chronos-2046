@@ -11,6 +11,7 @@ import { Hud } from './ui/Hud';
 import { Intro } from './ui/Intro';
 import { useT } from './i18n';
 import { Panels } from './ui/Panels';
+import { StoryScreen } from './story/StoryScreen';
 
 const MuseumScene = lazy(loadMuseum);
 
@@ -79,6 +80,7 @@ export default function App() {
   return (
     <>
       {screen === 'intro' && <Intro />}
+      {screen === 'story' && <StoryScreen />}
       {screen === 'museum' && webgl && (
         <>
           <Suspense fallback={<div className="fixed inset-0 grid place-items-center font-mono text-xs uppercase tracking-[0.3em] text-gold/70">CHRONOS 2046</div>}>

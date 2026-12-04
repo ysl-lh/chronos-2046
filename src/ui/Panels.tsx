@@ -9,8 +9,10 @@ import { player } from '../player/playerState';
 import { releaseLock, requestLock } from '../player/pointerLock';
 import { useMedia } from '../hooks/useMedia';
 import { SahelSim } from './SahelSim';
+import { useStoryText } from '../story/text';
 import { MapPanel } from './MapPanel';
 import { Onboarding } from './Onboarding';
+import { anchorsOf, stability } from '../store/memory';
 import { wingProgress } from '../store/progress';
 import { useGame, type Quality } from '../store/useGame';
 import { LangSwitch } from './common';
@@ -51,6 +53,42 @@ function Related({ ids, title }: { ids: string[]; title: string }) {
   );
 }
 
+function MemoryAnchor({ id }: { id: string }) {
+  const t = useT();
+  const content = useContent();
+  const discovered = useGame((s) => s.progress.discovered);
+  const openExhibit = useGame((s) => s.openExhibit);
+  const anchors = anchorsOf(id);
+  if (anchors.length === 0) return null;
+  const value = stability(discovered, id);
+  const done = value === 1;
+  return (
+    <section className={`border px-3 py-2 ${done ? 'border-gold/40 bg-gold/5' : 'border-holo/30 bg-holo/5'}`} data-testid="memory-anchor">
+      <p className={`hud-label ${done ? 'text-gold-light' : 'text-holo-light'}`}>
+        {done ? t.memoryAnchored : t.memoryUnstable} · {Math.round(value * 100)} %
+      </p>
+      {!done && <p className="mt-1 text-sm text-white/75">{t.memoryAnchorHint}</p>}
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {anchors.map((a) => {
+          const got = discovered.includes(a);
+          return (
+            <li key={a}>
+              <button
+                className={`min-h-[40px] border px-3 py-1 text-start text-sm ${got ? 'border-gold/50 text-gold-light' : 'border-white/20 hover:border-holo/60'}`}
+                onClick={() => openExhibit(a, { discover: false })}
+              >
+                <span aria-hidden="true" className="me-2">{got ? '◆' : '◇'}</span>
+                {content.exhibits[a].title}
+                <span className="sr-only"> · {got ? t.recovered : t.notRecovered}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function ExhibitBody({ id, expanded = false, headingLevel = 3 }: { id: string; expanded?: boolean; headingLevel?: 3 | 4 }) {
   const meta = EXHIBIT_BY_ID[id];
   const text = useContent().exhibits[id];
@@ -65,6 +103,7 @@ export function ExhibitBody({ id, expanded = false, headingLevel = 3 }: { id: st
           {t.fictionalNote}
         </p>
       )}
+      <MemoryAnchor id={id} />
       <section>
         <H className="hud-label mb-1">{t.keyIdea}</H>
         <p className="text-lg leading-snug text-white">{text.achievement}</p>
@@ -378,6 +417,7 @@ function QuizPanel() {
 
 export function SettingsForm() {
   const t = useT();
+  const st = useStoryText();
   const s = useGame((st) => st.settings);
   const update = useGame((st) => st.updateSettings);
   const openPanel = useGame((st) => st.openPanel);
@@ -409,8 +449,10 @@ export function SettingsForm() {
         {t.volume}
         <input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="w-40 accent-[#d9a441]" disabled={!s.sound} />
       </label>
+      <Toggle id="set-voice" label={st.ui.voiceSetting} value={s.voice} onChange={(voice) => update({ voice })} />
       <Toggle id="set-fps" label={t.fpsControls} value={s.fps} onChange={(fps) => update({ fps })} />
       <Toggle id="set-hints" label={t.hints} value={s.hints} onChange={(hints) => update({ hints })} />
+      <Toggle id="set-fade" label={t.memoryFade} value={s.memoryFade} onChange={(memoryFade) => update({ memoryFade })} />
       <Toggle id="set-minimap" label={t.minimap} value={s.minimap} onChange={(minimap) => update({ minimap })} />
       {screen !== 'intro' && (
         <div className="pt-4">
