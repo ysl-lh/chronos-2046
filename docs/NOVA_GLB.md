@@ -40,6 +40,6 @@ Un mesh sans matériau (la tête de l'export actuel) reçoit le matériau `M_Bla
 
 ## Modèle livré
 `public/models/nova.glb` : 1 038 592 octets, Blender glTF I/O 5.2, sans Draco ni extension requise, 9 matériaux dont `Glow`, clips `Idle`, `Happy`, `Sad`, `Talk`, `Think`, `Wave`. Vérifié par `tests/unit/nova.test.ts`.
-**Non activé** : `NOVA_GLB_URL` reste à `null` tant que les règlements des défis choisis n'ont pas confirmé qu'un modèle 3D externe est autorisé (`CLAUDE.md` et `docs/JURY.md` l'excluent encore).
+**Activé dans un commit séparé** : `NOVA_GLB_URL = '/models/nova.glb'`. Les règlements des défis choisis n'ont pas encore confirmé qu'un modèle 3D externe est autorisé (`CLAUDE.md` et `docs/JURY.md` l'excluent encore) : si ce n'est pas le cas, annuler ce commit remet `null` et le placeholder procédural.
 
 Séparation : le récit (`src/story/script.ts`) choisit l'émotion, `src/story/state.ts` calcule la mémoire, `src/nova/emotion.ts` traduit l'émotion en paramètres, `src/nova/Nova.tsx` choisit le rendu (GLB ou placeholder).

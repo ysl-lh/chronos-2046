@@ -32,6 +32,7 @@
 
 - Design pass: Nouakchott removed from FR/EN/AR story and content (night/dawn/faded era titles, opening line, reveal, finale, city description); Mauritania stays only in the sourced Great Green Wall country list. Portal seam fixed (the old swirl fed `atan` × 1.6 into value noise, so the field jumped on the −x axis); new halo and vortex-particle shaders. City: `Spires.tsx`, `Sky.tsx`, sky lanes in `Transit.tsx`, globe over the museum, far skyline in a sky-matched haze shader. Labs: `KeyLight` (shadow-casting) and `SkyDome` in `lab/common.tsx`, caustics in `shaders/lab.ts`. NOVA: GLB frame 1.45 → 2.1 (wide) and 1.6 → 2.0 (portrait), placeholder ×1.4, portrait story beats ×1.2, portrait labs unchanged. StageScene chunk 36.7 → 43.4 kB gzip.
 - Fix: since NOVA's memory became `memoryOf()` of her three futures, one discovery gives ≈ 0.17 and the fixed `0.2` threshold kept her « worried » after it; she is now worried only while nothing is recovered (`state.ts`), restoring worried → curious → calm.
+- NOVA GLB enabled (`NOVA_GLB_URL = '/models/nova.glb'`) in its own commit, pending confirmation that the challenges' rules allow an external 3D model; revert that commit to go back to the placeholder. The NovaGlb chunk and the 1 MB model are now fetched in the story; the unit test checks the URL points to the bundled asset.
 
 ## Known issues / limitations
 - `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.

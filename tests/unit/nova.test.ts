@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NOVA_GLB_URL } from '../../src/nova/config';
@@ -51,8 +51,9 @@ describe('NOVA GLB asset', () => {
     expect(glb.json.materials.map((m) => m.name)).toContain('Glow');
   });
 
-  it('stays disabled until the extra challenges are confirmed', () => {
-    expect(NOVA_GLB_URL).toBeNull();
+  it('is enabled and served from the bundled asset', () => {
+    expect(NOVA_GLB_URL).toBe('/models/nova.glb');
+    expect(existsSync(resolve(__dirname, '../../public', `.${NOVA_GLB_URL}`))).toBe(true);
   });
 });
 
