@@ -41,9 +41,10 @@ function trees(density: number) {
   const r = rng(17);
   const trunks: Item[] = [];
   const crowns: Item[] = [];
+  const blossoms: Item[] = [];
   const add = (x: number, z: number, size: number) => {
     trunks.push({ p: [x, GROUND + size * 0.5, z], s: [0.12 * size, size, 0.12 * size] });
-    crowns.push({ p: [x, GROUND + size * 1.05, z], s: [size * 1.1, size * 0.38, size * 1.1], r: [0, r() * 3, 0] });
+    (trunks.length % 4 ? crowns : blossoms).push({ p: [x, GROUND + size * 1.05, z], s: [size * 1.1, size * 0.38, size * 1.1], r: [0, r() * 3, 0] });
   };
   for (let i = 0; i < 7; i++) add(4.4 + r() * 2, -8 - i * 3.4, 0.8 + r() * 0.35);
   for (let i = 0; i < 26 * density; i++) add(8 + r() * 30, -30 - r() * 50, 1 + r() * 0.8);
@@ -51,7 +52,7 @@ function trees(density: number) {
     const row = i % 3;
     add(26 + (i / (70 * density)) * 110 + r() * 2, -96 - row * 3 - r(), 1.6 + r() * 0.9);
   }
-  return { trunks, crowns };
+  return { trunks, crowns, blossoms };
 }
 
 export function Greenery({ density }: { density: number }) {
@@ -76,6 +77,7 @@ export function Greenery({ density }: { density: number }) {
       <Batch geometry={frond} material={leaf} items={p.fronds} />
       <Batch geometry={G.cylinder(5)} material={mat.standard('#6b4c33', 0.95, 0)} items={t.trunks} />
       <Batch geometry={G.ico(1)} material={mat.standard('#4f7f3a', 0.9, 0)} items={t.crowns} />
+      <Batch geometry={G.ico(1)} material={mat.standard('#e39aa8', 0.85, 0)} items={t.blossoms} />
       <Batch geometry={G.sphere(24)} material={mat.standard('#d9b385', 1, 0)} items={dunes} />
     </>
   );

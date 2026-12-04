@@ -17,7 +17,23 @@ export function writeItem(o: THREE.Object3D, it: Item) {
   o.updateMatrix();
 }
 
-export function Batch({ geometry, material, items }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: Item[] }) {
+export function tileByInstance<T extends THREE.MeshStandardMaterial>(material: T, perX: number, perY: number): T {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <uv_vertex>',
+      `#include <uv_vertex>
+#ifdef USE_INSTANCING
+  vec2 tile = vec2(length(instanceMatrix[0].xyz) * ${perX.toFixed(3)}, length(instanceMatrix[1].xyz) * ${perY.toFixed(4)});
+  vMapUv *= tile;
+  vEmissiveMapUv *= tile;
+#endif`,
+    );
+  };
+  material.customProgramCacheKey = () => `tile:${perX}:${perY}`;
+  return material;
+}
+
+export function Batch({ geometry, material, items, shadows = false }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: Item[]; shadows?: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -30,5 +46,5 @@ export function Batch({ geometry, material, items }: { geometry: THREE.BufferGeo
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [items]);
-  return <instancedMesh key={items.length} ref={ref} args={[geometry, material, items.length]} />;
+  return <instancedMesh key={items.length} ref={ref} args={[geometry, material, items.length]} castShadow={shadows} receiveShadow={shadows} />;
 }

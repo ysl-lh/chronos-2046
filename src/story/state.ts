@@ -19,7 +19,7 @@ export interface NovaState {
 }
 
 function searching(r: number): Emotion {
-  if (r < 0.2) return 'worried';
+  if (r <= 0) return 'worried';
   return r < 0.6 ? 'curious' : 'calm';
 }
 

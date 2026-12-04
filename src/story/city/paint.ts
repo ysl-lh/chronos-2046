@@ -69,6 +69,43 @@ export function facadeTextures(): Facade {
   return { map, lights };
 }
 
+export function glassTextures(): Facade {
+  const W = 128;
+  const H = 512;
+  const floor = 16;
+  const rand = rng(41);
+  const lit: { x: number; y: number; w: number; tone: number }[] = [];
+  for (let y = 0; y < H; y += floor)
+    for (let x = 0; x < W; x += 16) if (rand() < 0.38) lit.push({ x, y, w: 16 * (1 + Math.floor(rand() * 3)), tone: rand() });
+  const map = canvasTexture(W, H, (c) => {
+    const g = c.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, '#24496b');
+    g.addColorStop(0.45, '#6f9fc4');
+    g.addColorStop(0.6, '#a9cbe0');
+    g.addColorStop(1, '#2d5679');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(232,240,248,0.55)';
+    for (let x = 0; x < W; x += 16) c.fillRect(x, 0, 1.5, H);
+    c.fillStyle = 'rgba(20,34,52,0.6)';
+    for (let y = 0; y < H; y += floor) c.fillRect(0, y + floor - 3, W, 3);
+  });
+  const lights = canvasTexture(W, H, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    for (const l of lit) {
+      c.fillStyle = l.tone < 0.35 ? '#a8dcff' : l.tone < 0.8 ? '#ffd9a0' : '#ffffff';
+      c.globalAlpha = 0.35 + l.tone * 0.4;
+      c.fillRect(l.x + 2, l.y + 3, l.w - 4, floor - 7);
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = '#7fd4ff';
+    for (let y = floor * 8; y < H; y += floor * 8) c.fillRect(0, y - 2, W, 2);
+  });
+  for (const t of [map, lights]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return { map, lights };
+}
+
 export function paveTexture(): THREE.CanvasTexture {
   const rand = rng(5);
   const tex = canvasTexture(256, 256, (c, w, h) => {

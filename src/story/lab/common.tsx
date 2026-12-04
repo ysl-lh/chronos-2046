@@ -1,6 +1,10 @@
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
-import { mat } from '../../world/materials';
+import { useMotion } from '../../exhibits/models';
+import { worldVertex } from '../../shaders/city';
+import { domeFragment } from '../../shaders/lab';
+import { G, mat } from '../../world/materials';
 import type { LabId } from './labs';
 
 export const FLOOR_Y = -1.1;
@@ -70,6 +74,52 @@ export function Sun({ position, radius, color }: { position: V3; radius: number;
       <mesh geometry={disc} material={core} scale={radius} />
     </group>
   );
+}
+
+export function KeyLight({ position, color, intensity }: { position: V3; color: string; intensity: number }) {
+  return (
+    <directionalLight
+      position={position}
+      color={color}
+      intensity={intensity}
+      castShadow
+      shadow-mapSize={[1024, 1024]}
+      shadow-bias={-0.0005}
+      shadow-normalBias={0.02}
+      shadow-camera-left={-10}
+      shadow-camera-right={10}
+      shadow-camera-top={8}
+      shadow-camera-bottom={-6}
+      shadow-camera-near={0.5}
+      shadow-camera-far={50}
+    />
+  );
+}
+
+export function SkyDome({ top, horizon, bottom, glow = '#000000', glowDir = [0, 0.2, -1] }: { top: string; horizon: string; bottom: string; glow?: string; glowDir?: V3 }) {
+  const material = useOwned(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: worldVertex,
+        fragmentShader: domeFragment,
+        uniforms: {
+          uTop: { value: new THREE.Color(top) },
+          uHorizon: { value: new THREE.Color(horizon) },
+          uBottom: { value: new THREE.Color(bottom) },
+          uGlow: { value: new THREE.Color(glow) },
+          uGlowDir: { value: new THREE.Vector3(...glowDir) },
+        },
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      }),
+  );
+  return <mesh geometry={G.sphere(32)} material={material} scale={60} renderOrder={-1} />;
+}
+
+export function useTicking(material: THREE.ShaderMaterial, speed = 1) {
+  const m = useMotion();
+  useFrame((_, dt) => void (material.uniforms.uTime.value += dt * speed * m));
 }
 
 export function hitMaterial() {

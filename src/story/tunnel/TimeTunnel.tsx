@@ -16,6 +16,8 @@ const FIRST = 2026;
 const LAST = 2046;
 const COLS = 4;
 const ROWS = Math.ceil((LAST - FIRST + 1) / COLS);
+const STREAKS = 150;
+const STREAK_COLORS = ['#9fe1ff', '#f3cf7a', '#ffffff', '#b89cff'].map((c) => new THREE.Color(c));
 
 const radiusAt = (z: number) => NARROW + ((WIDE - NARROW) * (z - FAR)) / LENGTH;
 
@@ -112,6 +114,7 @@ function useTunnel() {
       hand: new THREE.MeshBasicMaterial({ color: '#ffe2aa', ...additive }),
       year: new THREE.MeshBasicMaterial({ map: tex.years, color: '#ffd9a0', ...additive }),
       core: new THREE.MeshBasicMaterial({ map: tex.core, color: '#fff1d6', ...additive }),
+      streak: new THREE.MeshBasicMaterial({ color: '#ffffff', ...additive }),
     };
     return { tex, materials };
   }, []);
@@ -164,6 +167,19 @@ export function TimeTunnel({ dir }: { dir: 1 | -1 }) {
       })),
     [],
   );
+  const streaks = useMemo(
+    () =>
+      Array.from({ length: STREAKS }, (_, i) => ({
+        z: 8 - Math.random() * SPAN,
+        angle: Math.random() * Math.PI * 2,
+        k: 0.6 + Math.random() * 0.35,
+        len: 0.6 + Math.random() * 2.2,
+        tone: i % STREAK_COLORS.length,
+      })),
+    [],
+  );
+  const streakRef = useRef<THREE.InstancedMesh | null>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
   const next = useRef(years.length);
   const yearAt = (n: number) => {
     const i = n % (LAST - FIRST + 1);
@@ -195,6 +211,21 @@ export function TimeTunnel({ dir }: { dir: 1 | -1 }) {
         h.children[1].rotation.z = -dir * t * (14 + st.rush * 50);
       }
     });
+    const sm = streakRef.current;
+    if (sm) {
+      const stretch = 0.5 + st.rush * 3;
+      streaks.forEach((s, i) => {
+        s.z += step * 1.35;
+        if (s.z > 9) s.z -= SPAN + 8;
+        const rad = radiusAt(s.z) * s.k;
+        const a = s.angle + t * 0.05 * dir;
+        dummy.position.set(Math.cos(a) * rad, Math.sin(a) * rad, s.z);
+        dummy.scale.set(0.018, 0.018, s.len * stretch);
+        dummy.updateMatrix();
+        sm.setMatrixAt(i, dummy.matrix);
+      });
+      sm.instanceMatrix.needsUpdate = true;
+    }
     years.forEach((y, i) => {
       y.z += step;
       if (y.z > 7) {
@@ -212,6 +243,14 @@ export function TimeTunnel({ dir }: { dir: 1 | -1 }) {
     <group>
       <mesh geometry={tunnelGeometry()} material={r.materials.tunnel} rotation-x={Math.PI / 2} position-z={NEAR - LENGTH / 2} frustumCulled={false} />
       <mesh geometry={G.plane()} material={r.materials.core} position-z={FAR + 2} scale={7} />
+      <instancedMesh
+        ref={(o) => {
+          streakRef.current = o;
+          if (o) streaks.forEach((s, i) => o.setColorAt(i, STREAK_COLORS[s.tone]));
+        }}
+        args={[G.box(), r.materials.streak, STREAKS]}
+        frustumCulled={false}
+      />
       {clocks.map((_, i) => (
         <group
           key={i}

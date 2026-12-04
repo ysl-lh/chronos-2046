@@ -6,7 +6,8 @@ import { useLang } from '../../../i18n';
 import { G, mat } from '../../../world/materials';
 import { rng } from '../../city/data';
 import { useStoryText } from '../../text';
-import { Grid, Ground, hitMaterial, pointer, useOwned, type LabSceneProps } from '../common';
+import { Batch, type Item } from '../../city/Batch';
+import { FLOOR_Y, Grid, Ground, hitMaterial, KeyLight, pointer, SkyDome, useOwned, type LabSceneProps } from '../common';
 import { attentionWeights, showHint } from '../labs';
 import { useLab } from '../store';
 
@@ -123,10 +124,67 @@ function Streams() {
   return <instancedMesh ref={ref} args={[G.box(), mat.glow('#3fb8ff', 0.8), count]} frustumCulled={false} />;
 }
 
+function monoliths() {
+  const r = rng(61);
+  const blocks: Item[] = [];
+  const strips: Item[] = [];
+  for (const side of [-1, 1])
+    for (let i = 0; i < 6; i++) {
+      const x = side * (6 + i * 0.9 + r() * 0.6);
+      const z = -4 - i * 4;
+      const h = 3 + r() * 5;
+      blocks.push({ p: [x, FLOOR_Y + h / 2, z], s: [0.9, h, 1.6] });
+      for (const dz of [-0.45, 0.45]) strips.push({ p: [x - side * 0.46, FLOOR_Y + h / 2, z + dz], s: [0.02, h * 0.92, 0.05] });
+    }
+  return { blocks, strips };
+}
+
+const CELLS = 12;
+
+function Matrix() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const m = useMotion();
+  const [c] = useState(() => new THREE.Color());
+  const material = useOwned(() => new THREE.MeshBasicMaterial({ color: '#b3b3b3', toneMapped: false, fog: false }));
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const d = new THREE.Object3D();
+    for (let i = 0; i < CELLS * CELLS; i++) {
+      d.position.set((i % CELLS) * 0.62 - (CELLS - 1) * 0.31, 6.6 - Math.floor(i / CELLS) * 0.62, 0);
+      d.scale.set(0.54, 0.54, 1);
+      d.updateMatrix();
+      mesh.setMatrixAt(i, d.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
+  useFrame(({ clock }) => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const t = clock.elapsedTime * m;
+    for (let i = 0; i < CELLS * CELLS; i++) {
+      const row = Math.floor(i / CELLS);
+      const col = i % CELLS;
+      const diag = Math.exp(-((row - col) ** 2) / 3);
+      const wave = 0.5 + 0.5 * Math.sin(t * 0.9 + row * 0.7 - col * 0.45);
+      const w = Math.min(1, diag * 0.7 + wave * wave * 0.35 + (row * 7 + col * 3) % 11 / 40);
+      mesh.setColorAt(i, c.copy(DIM).lerp(w > 0.62 ? GOLD : HOLO, w));
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[G.plane(), material, CELLS * CELLS]} position={[0, 0, -19]} frustumCulled={false} />;
+}
+
 export function AttentionScene({ show, scale }: LabSceneProps) {
+  const hall = useState(monoliths)[0];
   return (
     <>
+      <SkyDome top="#010309" horizon="#06112a" bottom="#020409" glow="#0f3a7a" glowDir={[0, 0.25, -1]} />
+      <KeyLight position={[-3, 9, 5]} intensity={0.9} color="#9fd8ff" />
       <Ground color="#040814" roughness={0.25} metalness={0.7} />
+      <Batch geometry={G.box()} material={mat.standard('#0b1222', 0.3, 0.8)} items={hall.blocks} shadows />
+      <Batch geometry={G.box()} material={mat.glow('#3fb8ff', 1.4)} items={hall.strips} />
+      <Matrix />
       <Grid color="#1d6fb8" opacity={0.35} />
       <Streams />
       <mesh geometry={G.torus(0.01, 128)} material={mat.translucent('#3fb8ff', 0.25)} position={[0, 3, -22]} scale={9} />

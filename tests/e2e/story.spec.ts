@@ -3,7 +3,7 @@ import { open, trackErrors, type Chronos } from './helpers';
 
 const PAST = ['greenwall', 'crispr', 'transformer', 'solar', 'alphafold'];
 
-test('the Forgotten Future adventure runs from Nouakchott to the museum', async ({ page }) => {
+test('the Forgotten Future adventure runs from 2026 to the museum', async ({ page }) => {
   test.slow();
   const errors = trackErrors(page);
   await open(page);
@@ -82,7 +82,7 @@ test('the adventure works in Arabic and without WebGL', async ({ page }) => {
   await page.getByTestId('lang-ar').click();
   await page.getByTestId('mode-story').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.getByTestId('story-text')).toContainText('نواكشوط');
+  await expect(page.getByTestId('story-text')).toContainText('في مكان ما على الأرض');
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByTestId('story')).toHaveAttribute('data-step', 'prompt');
   await page.getByTestId('story-home').click();

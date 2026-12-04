@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useMotion } from '../../exhibits/models';
 import { G, geo, mat } from '../../world/materials';
-import { Batch, type Item } from './Batch';
-import { GROUND, rng, SHORE } from './data';
+import { Batch, type Item, tileByInstance } from './Batch';
+import { GROUND, rng, SHORE, SPIRES } from './data';
 import { facadeTextures, haloTexture } from './paint';
 
 const SOLAR: [number, number] = [22, -70];
@@ -24,6 +24,7 @@ function layout(count: number) {
     if (x < 7 && z > -48) continue;
     if (x > 8 && z > -30) continue;
     if (Math.hypot(x - SOLAR[0], z - SOLAR[1]) < 12) continue;
+    if (SPIRES.some((s) => Math.hypot(s.x - x, s.z - z) < s.w * 1.6 + w * 1.3)) continue;
     if (placed.some(([px, pz, pw]) => Math.hypot(px - x, pz - z) < (pw + w) * 1.25)) continue;
     placed.push([x, z, w]);
     const core = Math.exp(-((x - 10) ** 2 + (z + 58) ** 2) / 260);
@@ -45,18 +46,11 @@ function layout(count: number) {
 function useFacade() {
   const r = useMemo(() => {
     const tex = facadeTextures();
-    const material = new THREE.MeshStandardMaterial({ map: tex.map, emissiveMap: tex.lights, emissive: '#ffffff', emissiveIntensity: 1.1, roughness: 0.75, metalness: 0.05 });
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        '#include <uv_vertex>',
-        `#include <uv_vertex>
-#ifdef USE_INSTANCING
-  vec2 tile = vec2(length(instanceMatrix[0].xyz) * 0.8, length(instanceMatrix[1].xyz) / 9.6);
-  vMapUv *= tile;
-  vEmissiveMapUv *= tile;
-#endif`,
-      );
-    };
+    const material = tileByInstance(
+      new THREE.MeshStandardMaterial({ map: tex.map, emissiveMap: tex.lights, emissive: '#ffffff', emissiveIntensity: 1.1, roughness: 0.75, metalness: 0.05 }),
+      0.8,
+      1 / 9.6,
+    );
     return { tex, material };
   }, []);
   useEffect(
@@ -72,12 +66,14 @@ function useFacade() {
 
 function Museum() {
   const ring = useRef<THREE.Group>(null);
+  const globe = useRef<THREE.Group>(null);
   const m = useMotion();
   const dome = geo('city:dome', () => new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2));
   const lattice = useMemo(() => new THREE.MeshBasicMaterial({ color: '#f3cf7a', wireframe: true, transparent: true, opacity: 0.35, toneMapped: false }), []);
   useEffect(() => () => lattice.dispose(), [lattice]);
   useFrame((_, dt) => {
     if (ring.current) ring.current.rotation.y += dt * 0.15 * m;
+    if (globe.current) globe.current.rotation.y -= dt * 0.1 * m;
   });
   return (
     <group position={[MUSEUM[0], GROUND, MUSEUM[1]]}>
@@ -88,6 +84,13 @@ function Museum() {
       <group ref={ring} position={[0, 5.6, 0]}>
         <mesh geometry={G.torus(0.02, 96)} material={mat.goldGlow()} rotation-x={Math.PI / 2} scale={4.2} />
         <mesh geometry={G.torus(0.015, 96)} material={mat.holoGlow()} rotation={[Math.PI / 2 + 0.3, 0, 0]} scale={3.4} />
+      </group>
+      <mesh geometry={G.cylinder(16)} material={mat.translucent('#7fd4ff', 0.1)} position={[0, 6.9, 0]} scale={[0.5, 3.6, 0.5]} />
+      <group ref={globe} position={[0, 10.6, 0]} rotation-z={0.3}>
+        <mesh geometry={G.sphere(24)} material={mat.ghost(0.3)} scale={2.6} />
+        <mesh geometry={G.sphere(32)} material={mat.translucent('#2f8cff', 0.14)} scale={2.5} />
+        <mesh geometry={G.torus(0.015, 96)} material={mat.goldGlow()} rotation-x={Math.PI / 2} scale={3.3} />
+        <mesh geometry={G.torus(0.01, 96)} material={mat.holoGlow()} rotation={[Math.PI / 2 + 0.9, 0.4, 0]} scale={3.8} />
       </group>
     </group>
   );

@@ -2,7 +2,7 @@ import type { ContentPack } from '../types';
 
 export const en: ContentPack = {
   intro: [
-    'Nouakchott, 2026. An ordinary night. Then an unknown AI lights up on a child’s screen.',
+    'Somewhere on Earth, 2026. An ordinary night. Then an unknown AI lights up on a child’s screen.',
     'One question, and the child is thrown twenty years ahead, to 2046, where NOVA, a small robot, is waiting.',
     'On the way back, memories of the future fade, and NOVA fades with them.',
     'To save NOVA, travel back to 2006 and find humanity’s real inventions.',

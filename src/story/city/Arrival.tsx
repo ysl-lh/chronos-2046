@@ -34,7 +34,7 @@ export function Arrival({ play, children }: { play: boolean; children: ReactNode
     };
   }, []);
   const sparks = useMemo(() => {
-    const seeds = Array.from({ length: SPARKS }, (_, i) => ({ a: (i / SPARKS) * Math.PI * 12, h: (i / SPARKS) * 3.2 - 0.9, r: 1 + (i % 5) * 0.25 }));
+    const seeds = Array.from({ length: SPARKS }, (_, i) => ({ a: (i / SPARKS) * Math.PI * 12, h: (i / SPARKS) * 3.4 - 1.1, r: 1.3 + (i % 5) * 0.3 }));
     const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
     return { seeds, geometry };
   }, []);
@@ -68,10 +68,10 @@ export function Arrival({ play, children }: { play: boolean; children: ReactNode
     b.rotation.y = (1 - g) * Math.PI * 3;
     const lit = smooth((t - START + 0.8) / 0.8) * (1 - smooth((t - START - GROW) / 1.2));
     mats.beam.opacity = lit * 0.6;
-    if (beam.current) beam.current.scale.set(0.3 + lit * 0.7, 1, 0.3 + lit * 0.7);
+    if (beam.current) beam.current.scale.set(0.4 + lit * 0.8, 9.4, 0.4 + lit * 0.8);
     const flash = smooth((t - START - GROW + 0.4) / 0.4) * (1 - smooth((t - START - GROW) / 1.2));
     mats.ring.opacity = flash;
-    if (ring.current) ring.current.scale.setScalar(0.6 + smooth((t - START - GROW + 0.4) / 1.6) * 1.6);
+    if (ring.current) ring.current.scale.setScalar(0.8 + smooth((t - START - GROW + 0.4) / 1.6) * 2);
     mats.sparks.opacity = lit * (1 - g * 0.6);
     const pos = sparks.geometry.attributes.position as THREE.BufferAttribute;
     sparks.seeds.forEach((s, i) => {
@@ -87,8 +87,8 @@ export function Arrival({ play, children }: { play: boolean; children: ReactNode
         {children}
       </group>
       <group ref={fx} visible={start < END}>
-        <mesh ref={beam} geometry={geo('city:beam', () => new THREE.CylinderGeometry(1, 1, 1, 24, 1, true))} material={mats.beam} position={[0, 4, 0]} scale={[0.3, 9, 0.3]} />
-        <mesh ref={ring} geometry={G.torus(0.03, 64)} material={mats.ring} rotation-x={Math.PI / 2} position={[0, -0.6, 0]} />
+        <mesh ref={beam} geometry={geo('city:beam', () => new THREE.CylinderGeometry(1, 1, 1, 24, 1, true))} material={mats.beam} position={[0, 3.6, 0]} scale={[0.4, 9.4, 0.4]} />
+        <mesh ref={ring} geometry={G.torus(0.03, 64)} material={mats.ring} rotation-x={Math.PI / 2} position={[0, -1.05, 0]} />
         <points geometry={sparks.geometry} material={mats.sparks} frustumCulled={false} />
       </group>
     </>

@@ -17,7 +17,11 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 
 export function Nova(props: NovaProps & { url?: string | null }) {
   const { url = NOVA_GLB_URL, ...state } = props;
-  const placeholder = <NovaPlaceholder {...state} />;
+  const placeholder = (
+    <group scale={1.4}>
+      <NovaPlaceholder {...state} />
+    </group>
+  );
   if (!url) return placeholder;
   return (
     <Fallback fallback={placeholder}>

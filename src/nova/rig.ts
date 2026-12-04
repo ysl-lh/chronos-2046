@@ -7,7 +7,7 @@ export const findClip = (names: readonly string[], wanted: string) => names.find
 export const clipFor = (names: readonly string[], emotion: Emotion) =>
   findClip(names, EMOTIONS[emotion].clip) ?? findClip(names, 'Idle') ?? names.find((n) => n.toLowerCase() !== TALK_CLIP.toLowerCase());
 
-export const FRAME = { wide: 1.45, tall: 1.6, center: -0.05 } as const;
+export const FRAME = { wide: 2.1, tall: 2, center: -0.05 } as const;
 
 interface Point {
   x: number;

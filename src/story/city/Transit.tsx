@@ -7,11 +7,14 @@ import { Batch, type Item } from './Batch';
 import { GROUND } from './data';
 
 const CARS = 5;
-const SHUTTLES = [
-  { r: [26, 11], y: 10, speed: 0.05, phase: 0 },
-  { r: [32, 14], y: 13, speed: -0.035, phase: 2.2 },
-  { r: [20, 9], y: 15.5, speed: 0.042, phase: 4 },
+const HUB: [number, number] = [8, -56];
+const LANES = [
+  { r: [26, 11], y: 10, speed: 0.05 },
+  { r: [33, 15], y: 14, speed: -0.035 },
+  { r: [22, 10], y: 18, speed: 0.042 },
 ];
+const PER_LANE = 3;
+const DRONES = 36;
 
 function useRail() {
   return useMemo(() => {
@@ -64,35 +67,84 @@ function Train({ curve, length }: { curve: THREE.CatmullRomCurve3; length: numbe
   return <instancedMesh ref={ref} args={[car, mat.emissive('#cfd8e2', '#5fb8e8', 0.08), CARS]} frustumCulled={false} />;
 }
 
+function lanePoint(l: (typeof LANES)[number], a: number, out: THREE.Vector3) {
+  return out.set(HUB[0] + Math.cos(a) * l.r[0], l.y, HUB[1] + Math.sin(a) * l.r[1]);
+}
+
+function heading(l: (typeof LANES)[number], a: number) {
+  const s = Math.sign(l.speed);
+  return Math.atan2(-Math.cos(a) * l.r[1] * s, -Math.sin(a) * l.r[0] * s);
+}
+
 function Shuttles() {
   const body = useRef<THREE.InstancedMesh>(null);
   const lights = useRef<THREE.InstancedMesh>(null);
+  const trails = useRef<THREE.InstancedMesh>(null);
   const m = useMotion();
   const o = useMemo(() => new THREE.Object3D(), []);
+  const back = useMemo(() => new THREE.Vector3(), []);
+  const count = LANES.length * PER_LANE;
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * m;
-    SHUTTLES.forEach((s, i) => {
-      const a = s.phase + t * s.speed;
-      const x = 6 + Math.cos(a) * s.r[0];
-      const z = -58 + Math.sin(a) * s.r[1];
-      const y = s.y + Math.sin(t * 0.6 + i) * 0.4;
-      o.position.set(x, y, z);
-      o.rotation.set(0, -a - (s.speed > 0 ? 0 : Math.PI), Math.sin(t * 0.6 + i) * 0.05);
-      o.scale.set(1.2, 0.34, 0.55);
+    for (let i = 0; i < count; i++) {
+      const l = LANES[i % LANES.length];
+      const a = (Math.floor(i / LANES.length) / PER_LANE) * Math.PI * 2 + i * 0.7 + t * l.speed;
+      const yaw = heading(l, a);
+      lanePoint(l, a, o.position);
+      o.position.y += Math.sin(t * 0.6 + i) * 0.4;
+      o.rotation.set(0, yaw, Math.sin(t * 0.6 + i) * 0.05);
+      o.scale.set(1.2, 0.3, 0.5);
       o.updateMatrix();
       body.current?.setMatrixAt(i, o.matrix);
-      o.scale.setScalar(Math.sin(t * 3 + i * 2) > 0.2 ? 0.16 : 0.06);
-      o.position.y -= 0.3;
+      back.set(-Math.cos(yaw), 0, Math.sin(yaw));
+      o.position.addScaledVector(back, 1.9);
+      o.scale.set(2.6, 0.06, 0.06);
+      o.updateMatrix();
+      trails.current?.setMatrixAt(i, o.matrix);
+      o.position.addScaledVector(back, -1.9);
+      o.position.y -= 0.26;
+      o.scale.setScalar(Math.sin(t * 3 + i * 2) > 0.2 ? 0.15 : 0.06);
       o.updateMatrix();
       lights.current?.setMatrixAt(i, o.matrix);
-    });
-    if (body.current) body.current.instanceMatrix.needsUpdate = true;
-    if (lights.current) lights.current.instanceMatrix.needsUpdate = true;
+    }
+    for (const r of [body, lights, trails]) if (r.current) r.current.instanceMatrix.needsUpdate = true;
   });
   return (
     <>
-      <instancedMesh ref={body} args={[G.sphere(16), mat.standard('#f3f4f6', 0.3, 0.4), SHUTTLES.length]} frustumCulled={false} />
-      <instancedMesh ref={lights} args={[G.sphere(8), mat.glow('#9fe1ff', 1.8), SHUTTLES.length]} frustumCulled={false} />
+      <instancedMesh ref={body} args={[G.sphere(16), mat.standard('#f3f4f6', 0.25, 0.5), count]} frustumCulled={false} />
+      <instancedMesh ref={lights} args={[G.sphere(8), mat.glow('#9fe1ff', 1.8), count]} frustumCulled={false} />
+      <instancedMesh ref={trails} args={[G.box(), mat.translucent('#9fe1ff', 0.35), count]} frustumCulled={false} />
+    </>
+  );
+}
+
+function Drones() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const m = useMotion();
+  const o = useMemo(() => new THREE.Object3D(), []);
+  const seeds = useMemo(() => Array.from({ length: DRONES }, (_, i) => ({ lane: LANES[i % LANES.length], a: (i / DRONES) * Math.PI * 2 * 5, dy: ((i * 37) % 10) / 10 - 0.5, k: 0.82 + ((i * 53) % 10) / 40 })), []);
+  useFrame(({ clock }) => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const t = clock.elapsedTime * m;
+    seeds.forEach((s, i) => {
+      const a = s.a + t * s.lane.speed * 2.2;
+      o.position.set(HUB[0] + Math.cos(a) * s.lane.r[0] * s.k, s.lane.y - 1.6 + s.dy * 1.4 + Math.sin(t * 2 + i) * 0.1, HUB[1] + Math.sin(a) * s.lane.r[1] * s.k);
+      o.scale.setScalar(0.09);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[G.sphere(6), mat.glow('#ffe2a8', 2), DRONES]} frustumCulled={false} />;
+}
+
+function Lanes() {
+  return (
+    <>
+      {LANES.map((l) => (
+        <mesh key={l.y} geometry={G.torus(0.012, 128)} material={mat.translucent('#7fd4ff', 0.16)} position={[HUB[0], l.y - 0.3, HUB[1]]} rotation-x={Math.PI / 2} scale={[l.r[0], l.r[1], 1]} />
+      ))}
     </>
   );
 }
@@ -112,7 +164,9 @@ export function Transit() {
       <mesh geometry={rail.light} material={mat.glow('#7fd4ff', 1.3)} />
       <Batch geometry={G.cylinder(8)} material={mat.standard('#e4e1da', 0.5, 0.2)} items={rail.pylons} />
       <Train curve={rail.curve} length={rail.length} />
+      <Lanes />
       <Shuttles />
+      <Drones />
     </>
   );
 }

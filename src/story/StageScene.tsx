@@ -199,13 +199,14 @@ function Layout({ onScreen }: { onScreen: () => void }) {
   }, [beat.exhibit, found, lab]);
   const inFlight = !!lab && flying === lab;
   const nova = novaState(step, inFlight ? discovered.filter((d) => d !== flying) : discovered, solved || inFlight);
-  const { novaPos, showPos, scale } = stage(viewport, beat, lab && isDocked(size.width, size.height) ? (rtl ? -1 : 1) : 0);
+  const { novaPos, showPos, scale, wide } = stage(viewport, beat, lab && isDocked(size.width, size.height) ? (rtl ? -1 : 1) : 0);
+  const novaScale = scale * (wide ? 1 : lab ? 0.8 : 1.2);
   const fading = beat.id === 'fading';
   return (
     <>
       <FadeDriver active={fading} />
       {nova.visible && (
-        <group position={novaPos} scale={scale}>
+        <group position={novaPos} scale={novaScale}>
           <DissolveParticles count={quality === 'low' ? 260 : 700}>
             <Arrival play={beat.id === 'meet'}>
               <Nova emotion={nova.emotion} restore={fading ? 1 : nova.restore} speaking={speaking} />

@@ -113,3 +113,39 @@ void main() {
   gl_FragColor = vec4(col, alpha);
 }
 `;
+
+export const hazeVertex = /* glsl */ `
+varying vec3 vWorld;
+varying vec3 vLocal;
+void main() {
+  vec4 p = vec4(position, 1.0);
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p;
+#endif
+  vec4 w = modelMatrix * p;
+  vWorld = w.xyz;
+  vLocal = position;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
+
+export const hazeFragment = /* glsl */ `
+uniform vec3 uMid;
+uniform vec3 uHorizon;
+uniform vec3 uLight;
+varying vec3 vWorld;
+varying vec3 vLocal;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vWorld - cameraPosition);
+  vec3 sky = mix(uHorizon, uMid, smoothstep(0.0, 0.14, d.y));
+  vec3 col = mix(sky * 0.78, sky, smoothstep(-0.5, 0.5, vLocal.y) * 0.35);
+  vec2 cell = floor(vec2(vWorld.x + vWorld.z, vWorld.y) * vec2(1.2, 1.6));
+  float lit = step(0.9, hash(cell)) * smoothstep(0.5, 0.2, vLocal.y);
+  col += uLight * lit * 0.35;
+  col = mix(col, sky, smoothstep(0.35, 0.5, vLocal.y) * 0.4);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;

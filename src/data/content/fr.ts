@@ -2,7 +2,7 @@ import type { ContentPack } from '../types';
 
 export const fr: ContentPack = {
   intro: [
-    'Nouakchott, 2026. Une nuit comme les autres. Puis une IA inconnue s’allume sur l’écran d’un enfant.',
+    'Quelque part sur Terre, 2026. Une nuit comme les autres. Puis une IA inconnue s’allume sur l’écran d’un enfant.',
     'Une question, et le voilà projeté vingt ans plus loin, en 2046, où l’attend NOVA, un petit robot.',
     'Au retour, les souvenirs du futur s’effacent, et NOVA avec eux.',
     'Pour sauver NOVA, il faut remonter jusqu’en 2006 et retrouver les vraies inventions de l’humanité.',

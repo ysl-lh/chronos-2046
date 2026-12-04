@@ -7,6 +7,8 @@ import { FOCUS, SUN_DIR } from './data';
 import { Greenery } from './Greenery';
 import { Holograms } from './Holograms';
 import { Skyline } from './Skyline';
+import { Sky } from './Sky';
+import { Spires } from './Spires';
 import { Transit } from './Transit';
 import { Waterfront } from './Waterfront';
 
@@ -37,8 +39,11 @@ export function City2046({ beat }: { beat: BeatId }) {
       <FogRange />
       <hemisphereLight args={['#a9c8f0', '#b07a4c', 0.4]} />
       <directionalLight position={sunPos} intensity={1.7} color="#ffc283" />
+      <directionalLight position={[18, 26, 40]} intensity={0.55} color="#a8cfff" />
       <Waterfront fogNear={FOG_NEAR} fogFar={FOG_FAR} />
       <Skyline density={density} />
+      <Spires density={density} />
+      <Sky density={density} />
       <Greenery density={density} />
       <Transit />
       <Holograms focus={FOCUS[beat] ?? null} />

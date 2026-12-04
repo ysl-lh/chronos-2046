@@ -3,7 +3,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useMotion } from '../../../exhibits/models';
 import { G, mat } from '../../../world/materials';
-import { FLOOR_Y, Ground, Sun, useOwned, type LabSceneProps } from '../common';
+import { Batch, type Item } from '../../city/Batch';
+import { rng } from '../../city/data';
+import { FLOOR_Y, Ground, KeyLight, SkyDome, Sun, useOwned, type LabSceneProps } from '../common';
 import { litHouses, SOLAR_HOUSES } from '../labs';
 import { useLab } from '../store';
 
@@ -55,7 +57,7 @@ function Field() {
   return (
     <group>
       <instancedMesh ref={panels} args={[G.box(), mat.standard('#1c3d82', 0.15, 0.8), total]} frustumCulled={false} castShadow />
-      <instancedMesh ref={legs} args={[G.box(), mat.standard('#9aa0ab', 0.5, 0.6), total]} frustumCulled={false} />
+      <instancedMesh ref={legs} args={[G.box(), mat.standard('#9aa0ab', 0.5, 0.6), total]} frustumCulled={false} castShadow />
     </group>
   );
 }
@@ -113,12 +115,58 @@ function Village() {
   );
 }
 
+function countryside() {
+  const r = rng(53);
+  const hills: Item[] = [];
+  for (let i = 0; i < 7; i++) hills.push({ p: [-36 + i * 12 + r() * 4, FLOOR_Y - 2.2, -28 - r() * 6], s: [9 + r() * 6, 4 + r() * 2.5, 6 + r() * 3] });
+  const trunks: Item[] = [];
+  const crowns: Item[] = [];
+  for (let i = 0; i < 12; i++) {
+    const x = (i % 2 ? 1 : -1) * (13 + r() * 9);
+    const z = -4 - r() * 16;
+    const h = 1 + r() * 0.8;
+    trunks.push({ p: [x, FLOOR_Y + h / 2, z], s: [0.1, h, 0.1] });
+    crowns.push({ p: [x, FLOOR_Y + h + 0.3, z], s: [0.7 + r() * 0.4, 0.8 + r() * 0.4, 0.7 + r() * 0.4] });
+  }
+  const puffs = Array.from({ length: 8 }, () => ({ x: (r() - 0.5) * 50, y: 6.5 + r() * 3, z: -20 - r() * 10, n: 3 + Math.floor(r() * 3), s: 1 + r() * 1.2 }));
+  return { hills, trunks, crowns, puffs };
+}
+
+function Clouds({ puffs }: { puffs: { x: number; y: number; z: number; n: number; s: number }[] }) {
+  const group = useRef<THREE.Group>(null);
+  const m = useMotion();
+  useFrame((_, dt) => {
+    group.current?.children.forEach((c) => {
+      c.position.x += dt * 0.25 * m;
+      if (c.position.x > 30) c.position.x = -30;
+    });
+  });
+  const material = useOwned(() => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6ea', emissiveIntensity: 0.6, roughness: 1, fog: false }));
+  return (
+    <group ref={group}>
+      {puffs.map((p, i) => (
+        <group key={i} position={[p.x, p.y, p.z]} scale={p.s}>
+          {Array.from({ length: p.n }, (_, k) => (
+            <mesh key={k} geometry={G.sphere(16)} material={material} position={[(k - (p.n - 1) / 2) * 1.1, (k % 2) * 0.35, 0]} scale={[1.2 - (k % 2) * 0.3, 0.75, 0.8]} />
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export function SolarScene({ show, scale }: LabSceneProps) {
+  const land = useState(countryside)[0];
   return (
     <>
-      <hemisphereLight args={['#e8f4ff', '#b08050', 0.9]} />
-      <directionalLight position={[6, 12, 4]} intensity={1.8} color="#fff6e0" />
+      <SkyDome top="#3f7fc0" horizon="#efd3a4" bottom="#d6a970" glow="#fff6dc" glowDir={[5, 9, -42]} />
+      <hemisphereLight args={['#e8f4ff', '#b08050', 0.75]} />
+      <KeyLight position={[6, 12, 4]} intensity={2.1} color="#fff6e0" />
       <Ground color="#deb07a" />
+      <Batch geometry={G.sphere(24)} material={mat.standard('#b89660', 1, 0)} items={land.hills} />
+      <Batch geometry={G.cylinder(6)} material={mat.standard('#6b4a2b', 0.9, 0)} items={land.trunks} shadows />
+      <Batch geometry={G.ico(1)} material={mat.standard('#5e8f3c', 0.85, 0)} items={land.crowns} shadows />
+      <Clouds puffs={land.puffs} />
       <Sun position={[5, 9, -42]} radius={2.4} color="#fffbe8" />
       <Field />
       <group position={show} scale={scale}>

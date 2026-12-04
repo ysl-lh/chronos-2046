@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { useMotion } from '../../../exhibits/models';
 import { G, mat } from '../../../world/materials';
 import { rng } from '../../city/data';
-import { dune, FLOOR_Y, Ground, hitMaterial, pointer, Sun, useOwned, type LabSceneProps } from '../common';
+import { Batch, type Item } from '../../city/Batch';
+import { dune, FLOOR_Y, Ground, hitMaterial, KeyLight, pointer, SkyDome, Sun, useOwned, type LabSceneProps } from '../common';
 import { SAHEL_COUNTRIES } from '../labs';
 import { useLab } from '../store';
 
@@ -174,13 +175,63 @@ function Planter() {
   );
 }
 
+function savanna() {
+  const r = rng(43);
+  const trunks: Item[] = [];
+  const crowns: Item[] = [];
+  for (let i = 0; i < 16; i++) {
+    const x = (r() - 0.5) * 44;
+    const z = -13 - r() * 14;
+    if (Math.abs(x) < 5 && z > -16) continue;
+    const h = 1.4 + r() * 1.2;
+    const y = FLOOR_Y + dune(x, z) * DUNES;
+    const lean = (r() - 0.5) * 0.3;
+    trunks.push({ p: [x, y + h / 2, z], s: [0.09, h, 0.09], r: [0, 0, lean] });
+    crowns.push({ p: [x - Math.sin(lean) * h * 0.5, y + h, z], s: [1.3 + r() * 0.9, 0.2, 1 + r() * 0.6], r: [0, r() * 3, 0] });
+  }
+  const mesas: Item[] = [];
+  for (let i = 0; i < 6; i++) mesas.push({ p: [-30 + i * 12 + r() * 4, FLOOR_Y + 1, -27 - r() * 4], s: [3 + r() * 4, 2.5 + r() * 2.5, 2.5 + r() * 2], r: [0, r(), 0] });
+  return { trunks, crowns, mesas };
+}
+
+function Birds() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const m = useMotion();
+  const [d] = useState(() => new THREE.Object3D());
+  const count = 14;
+  useFrame(({ clock }) => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const t = clock.elapsedTime * m;
+    for (let i = 0; i < count; i++) {
+      const b = Math.floor(i / 2);
+      const side = i % 2 ? 1 : -1;
+      const x = ((t * 1.2 + b * 2.3) % 40) - 20 + (b % 3) * 0.8;
+      const flap = Math.sin(t * 7 + b) * 0.5;
+      d.position.set(x + side * 0.13, 4 + (b % 3) * 0.5 + Math.sin(t + b) * 0.2, -16 - (b % 4) * 1.5);
+      d.rotation.set(0, 0, side * (0.35 + flap));
+      d.scale.set(0.26, 0.025, 0.06);
+      d.updateMatrix();
+      mesh.setMatrixAt(i, d.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[G.box(), mat.standard('#3a2a1e', 1, 0), count]} frustumCulled={false} />;
+}
+
 export function SahelScene({ show, scale }: LabSceneProps) {
+  const land = useState(savanna)[0];
   return (
     <>
-      <hemisphereLight args={['#fff1d6', '#a0703f', 0.9]} />
-      <directionalLight position={[-8, 6, -6]} intensity={1.6} color="#ffe2b0" />
+      <SkyDome top="#5f93c2" horizon="#e9bd86" bottom="#c99a62" glow="#ffe9b8" glowDir={[-14, 6, -40]} />
+      <hemisphereLight args={['#fff1d6', '#a0703f', 0.75]} />
+      <KeyLight position={[-9, 9, -5]} intensity={2} color="#ffe2b0" />
       <Ground color="#d3a165" dunes={DUNES} />
       <Sun position={[-14, 6, -40]} radius={2.6} color="#fff4cf" />
+      <Batch geometry={G.cylinder(6)} material={mat.standard('#4a3322', 0.95, 0)} items={land.trunks} shadows />
+      <Batch geometry={G.sphere(14)} material={mat.standard('#5e7a34', 0.9, 0)} items={land.crowns} shadows />
+      <Batch geometry={G.cylinder(7)} material={mat.standard('#b97848', 1, 0)} items={land.mesas} />
+      <Birds />
       <Shrubs />
       <Belt />
       <group position={show} scale={scale}>
