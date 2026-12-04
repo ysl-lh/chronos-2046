@@ -56,6 +56,10 @@ html, body, #root {
 @keyframes warp { 0% { opacity: 0; } 12% { opacity: 1; background-color: rgba(255, 244, 214, 0.85); } 30% { background-color: rgba(0, 0, 0, 0.7); } 85% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes glitch { 0%, 92%, 100% { transform: none; opacity: 1; } 94% { transform: translateX(-2px) skewX(-4deg); opacity: 0.6; } 96% { transform: translateX(2px); opacity: 0.85; } }
 .anim-warp { animation: warp 1.9s ease-out both; }
+@keyframes streaks { from { transform: translate(-50%, -50%) scale(0.35) rotate(0deg); opacity: 0; } 15% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1.6) rotate(35deg); opacity: 0.9; } }
+@keyframes flash { 0%, 72% { opacity: 0; } 86% { opacity: 0.9; } 100% { opacity: 0; } }
+.anim-streaks { animation: streaks 1.9s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+.anim-flash { animation: flash 1.9s ease-in-out both; }
 .anim-glitch { animation: glitch 2.6s steps(1) infinite; }
 .anim-scan { animation: scan 6s linear infinite; }
 

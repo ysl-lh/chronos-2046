@@ -13,6 +13,7 @@ import { ERAS, type EraId } from './eras';
 import { clampStep, STORY } from './script';
 import { Bedroom, roomShot } from './room/Bedroom';
 import { novaState } from './state';
+import { TimeTunnel } from './tunnel/TimeTunnel';
 
 const ease = (dt: number, speed = 2) => 1 - Math.exp(-dt * speed);
 
@@ -66,7 +67,7 @@ function Particles({ era, count }: { era: EraId; count: number }) {
     const e = ERAS[era];
     color.set(e.particles);
     material.color.lerp(color, ease(dt));
-    material.opacity += ((era === 'night' ? 0 : 0.75) - material.opacity) * ease(dt);
+    material.opacity += ((era === 'night' || era === 'portal' ? 0 : 0.75) - material.opacity) * ease(dt);
     rise.current += (e.rise - rise.current) * ease(dt);
     const a = geo.attributes.position as THREE.BufferAttribute;
     const step = rise.current * dt * 6 * m;
@@ -83,7 +84,7 @@ function Particles({ era, count }: { era: EraId; count: number }) {
 
 function Gate({ era, particles }: { era: EraId; particles: number }) {
   const group = useRef<THREE.Group>(null);
-  const open = ERAS[era].portal;
+  const open = era === 'portal' ? 0 : ERAS[era].portal;
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
@@ -167,6 +168,7 @@ function Layout({ onScreen }: { onScreen: () => void }) {
           <Nova emotion={nova.emotion} restore={nova.restore} speaking={speaking} />
         </group>
       )}
+      {beat.era === 'portal' && <TimeTunnel key={beat.id} dir={beat.id === 'farewell' ? -1 : 1} />}
       {beat.era === 'night' && <Bedroom awake={beat.special === 'prompt'} onScreen={onScreen} />}
       {beat.exhibit && (
         <group position={showPos} scale={scale * 0.75}>
@@ -207,6 +209,7 @@ function Rig({ era }: { era: EraId }) {
     camera.position.lerp(goal.pos, k);
     look.current.lerp(goal.look, k);
     camera.lookAt(look.current);
+    if (era === 'portal') camera.rotateZ(Math.sin(t * 0.35) * 0.08 + Math.sin(t * 1.7) * 0.01);
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov += (fov - cam.fov) * k;
       cam.updateProjectionMatrix();

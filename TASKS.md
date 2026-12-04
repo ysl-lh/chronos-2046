@@ -81,6 +81,7 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] Story text FR / EN / AR with parity test; e2e `story.spec.ts`
 - [x] Opening scene: procedural bedroom in Nouakchott (`src/story/room`): desk, PC, animated AI screen shader, window on the city at night, warm/blue lighting with shadows, slow camera moves; dialog panel without stray scrollbars
 - [x] Opening scene polish: procedural Mauritanian child at the desk (daraa, breathing, head moves, typing via 2-bone IK), rounded props, contact shadows, clickable AI screen (Next button kept), mobile framing on the computer, compact story header on mobile
+- [x] Time portal: procedural GLSL tunnel (blue/gold flows, rings, sparkles, bright vortex core), floating clocks, years flying past (2026→2046, reversed on the way back), camera roll and rush on entry; era transitions with light streaks and a flash tinted by the destination era
 - [ ] Final NOVA GLB from Blender (decision needed: CLAUDE.md forbids external 3D models)
 - [ ] Jury panel steps and `docs/JURY.md` for the adventure
 - [ ] Museum: replace the fading-memory timer by NOVA's memory; ghost pedestals for undiscovered exhibits

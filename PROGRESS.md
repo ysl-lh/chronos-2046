@@ -22,6 +22,7 @@
 - Bundle: startup chunk +12 kB gzip (story text and UI); GLB loader isolated in a lazy chunk never fetched while `NOVA_GLB_URL` is null.
 - Opening scene rebuilt as a fully procedural bedroom (canvas-painted Nouakchott skyline, rug, posters; AI screen GLSL; moonlight + lamp shadows; slow push-in). StageScene chunk 3.5 → 11.3 kB gzip. Story text now says « ordinateur » instead of « tablette ».
 - Opening scene polish: a procedural child in a blue daraa types at the desk (IK arms, breathing, glances), clicking the AI screen advances the story, mobile camera keeps the computer in frame, story header fits one row on mobile (short FR/ع/EN labels). StageScene chunk 13.6 kB gzip.
+- Time portal rebuilt as a story-only tunnel (`src/story/tunnel`, `src/shaders/tunnel.ts`); the shared `Portal` (intro, museum) is unchanged. Warp overlay gets streaks and a destination-tinted flash, and also plays when leaving the portal into 2046. StageScene chunk 15.7 kB gzip.
 
 ## Known issues / limitations
 - `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.

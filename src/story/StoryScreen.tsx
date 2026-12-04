@@ -32,17 +32,26 @@ function useTypewriter(text: string, active: boolean, instant: boolean) {
   return text.slice(0, n);
 }
 
-function Warp({ from, to, onDone }: { from: number; to: number; onDone: () => void }) {
+function Warp({ from, to, tint, onDone }: { from: number; to: number; tint: string; onDone: () => void }) {
   const year = useCountdown(from, to, 1500, false);
   useEffect(() => {
     const id = setTimeout(onDone, 1900);
     return () => clearTimeout(id);
   }, [onDone]);
   return (
-    <button className="anim-warp fixed inset-0 z-30 grid cursor-pointer place-items-center bg-black/70 backdrop-blur-sm" onClick={onDone} aria-hidden="true" tabIndex={-1} data-testid="story-warp">
-      <span className="font-mono text-7xl tabular-nums text-gold-light drop-shadow-[0_0_30px_rgba(243,207,122,0.7)] sm:text-9xl" dir="ltr">
+    <button
+      className="anim-warp fixed inset-0 z-30 grid cursor-pointer place-items-center overflow-hidden"
+      style={{ background: `radial-gradient(circle at 50% 50%, ${tint}66 0%, #050818d9 38%, #02030af2 75%)` }}
+      onClick={onDone}
+      aria-hidden="true"
+      tabIndex={-1}
+      data-testid="story-warp"
+    >
+      <span className="anim-streaks pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[260vmax] bg-[repeating-conic-gradient(rgba(159,225,255,0.22)_0deg_0.6deg,transparent_0.6deg_7deg,rgba(243,207,122,0.2)_7deg_7.5deg,transparent_7.5deg_13deg)] [mask-image:radial-gradient(circle,transparent_4%,black_30%)]" />
+      <span className="relative font-mono text-7xl tabular-nums text-gold-light drop-shadow-[0_0_30px_rgba(243,207,122,0.7)] sm:text-9xl" dir="ltr">
         {year}
       </span>
+      <span className="anim-flash pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 50%, #ffffff 0%, ${tint} 45%, transparent 85%)` }} />
     </button>
   );
 }
@@ -94,7 +103,7 @@ export function StoryScreen() {
   const voice = useVoice();
   const [utter, setUtter] = useState<Utterance>({ kind: 'line' });
   const [asked, setAsked] = useState<Question[]>([]);
-  const [warp, setWarp] = useState<{ from: number; to: number; key: number } | null>(null);
+  const [warp, setWarp] = useState<{ from: number; to: number; tint: string; key: number } | null>(null);
   const [details, setDetails] = useState(false);
   const [from, setFrom] = useState(yearOf(step));
   const primary = useRef<HTMLButtonElement>(null);
@@ -134,8 +143,8 @@ export function StoryScreen() {
       if (next === step) return;
       const a = yearOf(step);
       const b = yearOf(next);
-      if (STORY[next].era !== beat.era && a !== b && !reduced) {
-        setWarp({ from: a, to: b, key: Date.now() });
+      if (STORY[next].era !== beat.era && (a !== b || beat.era === 'portal') && !reduced) {
+        setWarp({ from: a, to: b, tint: ERAS[STORY[next].era].light, key: Date.now() });
         sfx('portal');
       } else sfx('click');
       setFrom(a);
@@ -368,7 +377,7 @@ export function StoryScreen() {
         </section>
       </main>
 
-      {warp && <Warp key={warp.key} from={warp.from} to={warp.to} onDone={endWarp} />}
+      {warp && <Warp key={warp.key} from={warp.from} to={warp.to} tint={warp.tint} onDone={endWarp} />}
       {details && beat.exhibit && exhibitText && (
         <Modal title={exhibitText.title} label={exhibitText.subtitle} onClose={() => setDetails(false)} testId="story-details-panel">
           <ExhibitBody id={beat.exhibit} expanded />
