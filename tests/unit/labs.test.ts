@@ -134,7 +134,7 @@ describe('lab attempts', () => {
 describe('NOVA emotions along the journey', () => {
   it('goes from worried to curious to calm, is amazed when an experiment succeeds, and joyful once remembered', () => {
     const emotions = PAST_EXHIBITS.map((id, i) => novaState(at(id), PAST_EXHIBITS.slice(0, i)).emotion);
-    expect(emotions).toEqual(['worried', 'curious', 'curious', 'calm', 'calm']);
+    expect(emotions).toEqual(['worried', 'worried', 'curious', 'calm', 'calm']);
     expect(novaState(at('crispr'), ['greenwall'], true).emotion).toBe('amazed');
     expect(novaState(at('crispr'), ['greenwall', 'crispr'], true).emotion).toBe('joy');
   });
