@@ -98,6 +98,7 @@ export function StoryScreen() {
   const [details, setDetails] = useState(false);
   const [from, setFrom] = useState(yearOf(step));
   const primary = useRef<HTMLButtonElement>(null);
+  const advance = useCallback(() => primary.current?.click(), []);
 
   const beat = STORY[step];
   const era = ERAS[beat.era];
@@ -188,21 +189,22 @@ export function StoryScreen() {
       {webgl ? (
         <div className={`fixed inset-0 transition-[filter] duration-1000 ${beat.era === 'faded' ? 'saturate-[.25]' : ''}`}>
           <Suspense fallback={null}>
-            <StageScene era={beat.era} />
+            <StageScene era={beat.era} onScreen={advance} />
           </Suspense>
         </div>
       ) : (
         nova.visible && <NovaOrb restore={nova.restore} />
       )}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(2,3,8,0.75)_100%)]" aria-hidden="true" />
+      {beat.era === 'night' && <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-gradient-to-b from-[#05040c]/80 to-transparent" aria-hidden="true" />}
       {beat.era === 'faded' && <div className="anim-scan pointer-events-none fixed inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.03)_0px,rgba(255,255,255,0.03)_1px,transparent_1px,transparent_3px)]" aria-hidden="true" />}
 
-      <header className="relative z-10 flex flex-wrap items-start justify-between gap-3 p-3 sm:p-5">
-        <div className="pointer-events-auto">
-          <p className={`font-mono text-3xl tabular-nums sm:text-5xl ${era.accent} drop-shadow-[0_0_18px_rgba(0,0,0,0.9)]`} dir="ltr" data-testid="story-year">
+      <header className="relative z-10 flex items-start justify-between gap-2 p-2.5 sm:gap-3 sm:p-5">
+        <div className="pointer-events-auto min-w-0">
+          <p className={`font-mono text-2xl leading-none tabular-nums sm:text-5xl sm:leading-tight ${era.accent} drop-shadow-[0_0_18px_rgba(0,0,0,0.9)]`} dir="ltr" data-testid="story-year">
             {year}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/85">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/85 sm:text-sm">
             <span>{st.eras[beat.era]}</span>
             <span
               className={`border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] ${kindLabel === st.ui.kind.fiction ? 'border-holo/60 text-holo-light' : kindLabel === st.ui.kind.real ? 'border-gold/60 text-gold-light' : 'border-white/30 text-white/70'}`}
@@ -212,7 +214,7 @@ export function StoryScreen() {
             </span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
           <button
             className="btn-ghost grid min-h-[44px] min-w-[44px] place-items-center !p-0"
             aria-pressed={voiceOn}
@@ -223,7 +225,7 @@ export function StoryScreen() {
           >
             <Icon name={voiceOn ? 'sound' : 'mute'} className="h-5 w-5" />
           </button>
-          <LangSwitch size="sm" />
+          <LangSwitch size="sm" compact />
           <button className="btn-ghost flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 max-sm:!px-0" onClick={() => startMuseum('guided')} aria-label={st.ui.skip} title={st.ui.skip} data-testid="story-skip">
             <Icon name="map" className="h-5 w-5 sm:hidden" />
             <span className="max-sm:hidden">{st.ui.skip}</span>
@@ -241,7 +243,12 @@ export function StoryScreen() {
       )}
 
       <main className="fixed inset-x-0 bottom-0 z-20 flex justify-center p-2 sm:p-5">
-        <section key={beat.id} className="anim-fade-up hud-panel corner-frame max-h-[58vh] w-full max-w-3xl overflow-y-auto px-4 py-4 sm:px-6 sm:py-5" aria-labelledby="story-speaker">
+        <section
+          key={beat.id}
+          className="anim-fade-up hud-panel corner-frame flex max-h-[58vh] w-full min-w-0 max-w-3xl flex-col bg-gradient-to-b from-[#0c1020]/85 to-obsidian/90 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)]"
+          aria-labelledby="story-speaker"
+        >
+          <div className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 [scrollbar-width:thin] sm:px-6 sm:py-5" data-testid="story-panel">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id="story-speaker" className={`font-mono text-[11px] uppercase tracking-[0.25em] ${speaker === 'nova' ? 'text-holo-light' : speaker === 'child' ? 'text-gold-light' : 'text-white/60'}`}>
               {speaker === 'nova' && voice.speaking ? '◉ ' : ''}
@@ -264,7 +271,7 @@ export function StoryScreen() {
           )}
 
           <p
-            className={`min-h-[3rem] text-[15px] leading-relaxed sm:text-lg ${beat.special === 'prompt' && utter.kind === 'line' ? 'border border-gold/30 bg-black/40 px-3 py-2 font-mono text-gold-light' : speaker === 'narrator' ? 'italic text-white/90' : 'text-white'} ${beat.era === 'faded' && utter.kind === 'line' ? 'anim-glitch' : ''}`}
+            className={`min-h-[3rem] break-words text-[15px] leading-relaxed sm:text-lg ${beat.special === 'prompt' && utter.kind === 'line' ? 'border border-gold/30 bg-black/40 px-3 py-2 font-mono text-gold-light' : speaker === 'narrator' ? 'italic text-white/90' : 'text-white'} ${beat.era === 'faded' && utter.kind === 'line' ? 'anim-glitch' : ''}`}
             aria-live="polite"
             data-testid="story-text"
           >
@@ -347,7 +354,7 @@ export function StoryScreen() {
                 </button>
               </div>
             ) : (
-              <button ref={primary} className="btn-gold min-h-[48px] max-sm:px-4 max-sm:tracking-[0.2em]" onClick={needsDiscovery ? discover : () => goTo(step + 1)} data-testid={needsDiscovery ? 'story-discover' : 'story-next'} autoFocus>
+              <button ref={primary} className="btn-gold min-h-[48px] bg-gold/10 shadow-[0_0_28px_-6px_rgba(243,207,122,0.55)] max-sm:px-4 max-sm:tracking-[0.2em]" onClick={needsDiscovery ? discover : () => goTo(step + 1)} data-testid={needsDiscovery ? 'story-discover' : 'story-next'} autoFocus>
                 {needsDiscovery ? `◆ ${st.ui.discover}` : st.ui.next}{' '}
                 {!needsDiscovery && (
                   <span className="inline-block rtl:rotate-180" aria-hidden="true">
@@ -357,6 +364,7 @@ export function StoryScreen() {
               </button>
             )}
           </nav>
+          </div>
         </section>
       </main>
 

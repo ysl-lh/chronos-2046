@@ -79,6 +79,8 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] Time-warp transitions, one canvas with per-era atmosphere, works without WebGL
 - [x] NOVA split into emotion model / placeholder renderer / GLB-ready renderer (`src/nova`, `docs/NOVA_GLB.md`)
 - [x] Story text FR / EN / AR with parity test; e2e `story.spec.ts`
+- [x] Opening scene: procedural bedroom in Nouakchott (`src/story/room`): desk, PC, animated AI screen shader, window on the city at night, warm/blue lighting with shadows, slow camera moves; dialog panel without stray scrollbars
+- [x] Opening scene polish: procedural Mauritanian child at the desk (daraa, breathing, head moves, typing via 2-bone IK), rounded props, contact shadows, clickable AI screen (Next button kept), mobile framing on the computer, compact story header on mobile
 - [ ] Final NOVA GLB from Blender (decision needed: CLAUDE.md forbids external 3D models)
 - [ ] Jury panel steps and `docs/JURY.md` for the adventure
 - [ ] Museum: replace the fading-memory timer by NOVA's memory; ghost pedestals for undiscovered exhibits

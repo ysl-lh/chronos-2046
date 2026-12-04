@@ -20,6 +20,8 @@
 - Story, emotions and 3D rendering are separated (`src/story`, `src/nova`); NOVA is a procedural placeholder until the GLB is delivered (`docs/NOVA_GLB.md`).
 - Checks: typecheck ✔, lint ✔, Vitest 48/48 ✔, build ✔, Playwright `story.spec.ts` 2/2 ✔ (desktop).
 - Bundle: startup chunk +12 kB gzip (story text and UI); GLB loader isolated in a lazy chunk never fetched while `NOVA_GLB_URL` is null.
+- Opening scene rebuilt as a fully procedural bedroom (canvas-painted Nouakchott skyline, rug, posters; AI screen GLSL; moonlight + lamp shadows; slow push-in). StageScene chunk 3.5 → 11.3 kB gzip. Story text now says « ordinateur » instead of « tablette ».
+- Opening scene polish: a procedural child in a blue daraa types at the desk (IK arms, breathing, glances), clicking the AI screen advances the story, mobile camera keeps the computer in frame, story header fits one row on mobile (short FR/ع/EN labels). StageScene chunk 13.6 kB gzip.
 
 ## Known issues / limitations
 - `three` chunk ≈ 690 kB (≈176 kB gzip), lazily loaded after the intro.

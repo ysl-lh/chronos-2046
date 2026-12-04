@@ -38,7 +38,7 @@ export const fr: StoryText = {
     dawn: 'Nouakchott, à l’aube',
   },
   lines: {
-    night: 'Nouakchott, 2026. Il est tard. Le vent de l’océan fait danser le sable dans la rue. Tu ne dors pas : sur ta tablette, une IA inconnue vient de s’allumer.',
+    night: 'Nouakchott, 2026. Il est tard. Le vent de l’océan fait danser le sable dans la rue. Tu ne dors pas : sur ton ordinateur, une IA inconnue vient de s’allumer.',
     prompt: 'Montre-moi ce que l’humanité aura inventé dans vingt ans.',
     portal: 'L’écran s’ouvre comme un œil. Une lumière dorée t’aspire. Les années défilent : 2030… 2040… 2046.',
     meet: 'Bonjour, voyageur du temps ! Je m’appelle NOVA. Bienvenue en 2046. Pose-moi tes questions, je te réponds.',
@@ -56,7 +56,7 @@ export const fr: StoryText = {
     restored: 'Je me souviens de tout ! L’eau, le soleil, les robots, la médecine… Mon futur a retrouvé ses racines. Merci !',
     reveal: 'Il me reste un dernier souvenir : la personne qui m’a donné vie. Elle venait de Nouakchott, et elle posait toujours des questions. Cette personne… c’est toi.',
     pledge: 'Avant de partir, écris ta première idée d’inventeur. Je la garderai dans ton musée.',
-    finale: 'Le soleil se lève sur Nouakchott. Sur la tablette, un dernier message clignote : « À bientôt. — N. » Ton musée t’attend.',
+    finale: 'Le soleil se lève sur Nouakchott. Sur l’écran de l’ordinateur, un dernier message clignote : « À bientôt. — N. » Ton musée t’attend.',
   },
   questions: {
     who: 'Qui es-tu ?',

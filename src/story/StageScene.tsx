@@ -11,6 +11,7 @@ import { G } from '../world/materials';
 import { ProceduralEnvironment } from '../world/ProceduralEnvironment';
 import { ERAS, type EraId } from './eras';
 import { clampStep, STORY } from './script';
+import { Bedroom, roomShot } from './room/Bedroom';
 import { novaState } from './state';
 
 const ease = (dt: number, speed = 2) => 1 - Math.exp(-dt * speed);
@@ -28,8 +29,15 @@ function Atmosphere({ era }: { era: EraId }) {
     target.light.set(e.light);
     if (scene.background instanceof THREE.Color) scene.background.lerp(target.sky, k);
     if (scene.fog instanceof THREE.Fog) scene.fog.color.lerp(target.fog, k);
-    ambient.current?.color.lerp(target.light, k);
-    key.current?.color.lerp(target.light, k);
+    const room = era === 'night';
+    if (ambient.current) {
+      ambient.current.color.lerp(target.light, k);
+      ambient.current.intensity += ((room ? 0.06 : 0.55) - ambient.current.intensity) * k;
+    }
+    if (key.current) {
+      key.current.color.lerp(target.light, k);
+      key.current.intensity += ((room ? 0 : 30) - key.current.intensity) * k;
+    }
     gl.toneMappingExposure += (e.exposure - gl.toneMappingExposure) * k;
   });
   return (
@@ -58,6 +66,7 @@ function Particles({ era, count }: { era: EraId; count: number }) {
     const e = ERAS[era];
     color.set(e.particles);
     material.color.lerp(color, ease(dt));
+    material.opacity += ((era === 'night' ? 0 : 0.75) - material.opacity) * ease(dt);
     rise.current += (e.rise - rise.current) * ease(dt);
     const a = geo.attributes.position as THREE.BufferAttribute;
     const step = rise.current * dt * 6 * m;
@@ -139,30 +148,7 @@ function Showcase({ id, revealed }: { id: string; revealed: boolean }) {
   );
 }
 
-function Tablet({ awake }: { awake: boolean }) {
-  const m = useMotion();
-  const screen = useMemo(() => new THREE.MeshBasicMaterial({ color: '#2a8fff', toneMapped: false }), []);
-  const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#15161c', roughness: 0.4, metalness: 0.6 }), []);
-  const group = useRef<THREE.Group>(null);
-  useEffect(() => () => {
-    screen.dispose();
-    frame.dispose();
-  }, [screen, frame]);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * m;
-    const k = awake ? 1.1 + Math.sin(t * 6) * 0.2 : 0.55 + Math.sin(t * 1.5) * 0.15;
-    screen.color.setRGB(0.04 * k, 0.28 * k, 0.75 * k);
-    if (group.current) group.current.rotation.y = Math.sin(t * 0.4) * 0.15;
-  });
-  return (
-    <group ref={group} rotation-x={-0.25}>
-      <mesh geometry={G.box()} material={frame} scale={[2.3, 1.55, 0.08]} />
-      <mesh geometry={G.plane()} material={screen} position-z={0.045} scale={[2.1, 1.35, 1]} />
-    </group>
-  );
-}
-
-function Layout() {
+function Layout({ onScreen }: { onScreen: () => void }) {
   const step = useGame((s) => clampStep(s.progress.story));
   const discovered = useGame((s) => s.progress.discovered);
   const speaking = useVoice((s) => s.speaking);
@@ -181,11 +167,7 @@ function Layout() {
           <Nova emotion={nova.emotion} restore={nova.restore} speaking={speaking} />
         </group>
       )}
-      {beat.era === 'night' && (
-        <group position={[0, wide ? h * 0.14 : h * 0.24, 0]} scale={scale}>
-          <Tablet awake={beat.special === 'prompt'} />
-        </group>
-      )}
+      {beat.era === 'night' && <Bedroom awake={beat.special === 'prompt'} onScreen={onScreen} />}
       {beat.exhibit && (
         <group position={showPos} scale={scale * 0.75}>
           <Showcase key={beat.exhibit} id={beat.exhibit} revealed={!beat.discover || discovered.includes(beat.exhibit)} />
@@ -195,24 +177,52 @@ function Layout() {
   );
 }
 
-function Rig() {
+function Rig({ era }: { era: EraId }) {
   const m = useMotion();
-  useFrame(({ camera, clock, pointer }) => {
+  const beat = useGame((s) => STORY[clampStep(s.progress.story)]);
+  const look = useRef(new THREE.Vector3(0, 0.3, 0));
+  const goal = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3() }), []);
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = 0;
+  }, [beat.id]);
+  useFrame(({ camera, clock, pointer, size }, dt) => {
     const t = clock.elapsedTime * m;
-    camera.position.x += (pointer.x * 0.3 * m + Math.sin(t * 0.2) * 0.15 - camera.position.x) * 0.03;
-    camera.position.y += (0.4 + pointer.y * 0.2 * m + Math.cos(t * 0.15) * 0.1 - camera.position.y) * 0.03;
-    camera.lookAt(0, 0.3, 0);
+    const cam = camera as THREE.PerspectiveCamera;
+    let fov = 45;
+    let k = 0.03;
+    if (era === 'night') {
+      since.current += dt * m;
+      const shot = roomShot(beat.special === 'prompt', size.width / size.height);
+      goal.look.set(...shot.look);
+      goal.pos.set(...shot.pos).lerp(goal.look, (1 - Math.exp(-since.current / 9)) * 0.12);
+      goal.pos.x += pointer.x * 0.08 * m + Math.sin(t * 0.25) * 0.04;
+      goal.pos.y += pointer.y * 0.05 * m + Math.cos(t * 0.2) * 0.025;
+      fov = shot.fov;
+      k = ease(dt, 1.4);
+    } else {
+      goal.pos.set(pointer.x * 0.3 * m + Math.sin(t * 0.2) * 0.15, 0.4 + pointer.y * 0.2 * m + Math.cos(t * 0.15) * 0.1, 7);
+      goal.look.set(0, 0.3, 0);
+    }
+    camera.position.lerp(goal.pos, k);
+    look.current.lerp(goal.look, k);
+    camera.lookAt(look.current);
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov += (fov - cam.fov) * k;
+      cam.updateProjectionMatrix();
+    }
   });
   return null;
 }
 
-export default function StageScene({ era }: { era: EraId }) {
+export default function StageScene({ era, onScreen }: { era: EraId; onScreen: () => void }) {
   const quality = useQuality();
   return (
     <Canvas
       className="!fixed inset-0"
       dpr={quality === 'high' ? [1, 2] : [1, 1.5]}
-      camera={{ position: [0, 0.4, 7], fov: 45 }}
+      camera={era === 'night' ? { position: [1.6, 1.6, 2.9], fov: 45 } : { position: [0, 0.4, 7], fov: 45 }}
+      shadows={quality !== 'low'}
       gl={{ antialias: quality !== 'low' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -225,8 +235,8 @@ export default function StageScene({ era }: { era: EraId }) {
       <Atmosphere era={era} />
       <Particles era={era} count={quality === 'low' ? 500 : 1500} />
       <Gate era={era} particles={quality === 'low' ? 300 : 900} />
-      <Layout />
-      <Rig />
+      <Layout onScreen={onScreen} />
+      <Rig era={era} />
     </Canvas>
   );
 }
