@@ -16,7 +16,7 @@ Live: https://chronos-2046.vercel.app · Code: https://github.com/ysl-lh/chronos
 
 **1:20 – Histoire réelle vs futur fictif (30 s).** « 12 œuvres historiques 2007–2021, sourcées. 8 scénarios 2027–2046 clairement étiquetés *fictifs*. » *(Mode jury : « Œuvre fictive » → SAHEL-AQUA ; manipuler le simulateur : panneaux solaires → litres d’eau → personnes servies, hypothèses affichées.)*
 
-**1:50 – Le temps presse (20 s).** « Comme le dit le sujet, les souvenirs du futur s’effacent : la jauge *Mémoire du futur* baisse, les œuvres fictives se brouillent. Pour les ancrer, il faut découvrir les réussites réelles dont elles découlent — comprendre le passé pour retenir l’avenir. » *(Jury : « Effacement des souvenirs », puis ouvrir l’œuvre : bloc « Souvenir instable ».)*
+**1:50 – Le temps presse (20 s).** « Comme le dit le sujet, les souvenirs du futur s’effacent : tant qu’on n’a rien découvert, la jauge *Mémoire du futur* est vide et les œuvres fictives sont brouillées, sur des socles fantômes. Seules les découvertes les retiennent : chaque réussite réelle retrouvée ancre les œuvres qu’elle a inspirées, dans le musée comme dans la mémoire de NOVA — comprendre le passé pour retenir l’avenir. » *(Jury : « Effacement des souvenirs », puis ouvrir l’œuvre : bloc « Souvenir instable ».)*
 
 **2:10 – Arabe & accessibilité (30 s).** « Passage à l’arabe en direct : interface en miroir, typographie arabe, panneaux 3D en arabe. Clavier, lecteurs d’écran, mouvements réduits, contraste. » *(Basculer FR → AR ; ouvrir le Musée accessible.)*
 
@@ -68,7 +68,7 @@ A museum that **needs no 3D model file**: every mesh, material and texture is ge
 | « Visites guidées » | 12-stop guided tour with click-to-travel camera |
 | « salles thématiques » | Health, Energy & environment, Technology, Space wings |
 | « expositions permanentes ou éphémères » | Permanent wings + *Exposition éphémère de cette nuit*: a lobby plaque that features a different exhibit every day (`ephemeralExhibit`) |
-| « vos souvenirs du futur commencent déjà à s’effacer. Le temps presse. » | *Mémoire du futur*: unanchored fictional exhibits fade over 5 minutes (static veil, scrambled 3D label, HUD gauge). Recovering the real exhibits they are inspired by anchors them (`src/store/memory.ts`, unit-tested). Text in panels and in the accessible museum never fades; the effect can be turned off in settings |
+| « vos souvenirs du futur commencent déjà à s’effacer. Le temps presse. » | *Mémoire du futur*: no timer: unanchored fictional exhibits stand on ghost pedestals (wireframe hologram, static veil, scrambled 3D label) and the HUD gauge follows discoveries only. Recovering the real exhibits they are `inspiredBy` anchors them; the same measure drives NOVA's memory in the adventure (`src/store/memory.ts`, `src/story/state.ts`, unit-tested). Text in panels and in the accessible museum never fades; the effect can be turned off in settings |
 | « un musée ouvert à toutes et tous, accessible au plus grand nombre » | Click/tap navigation, accessible HTML museum, FR / AR (RTL) / EN, reduced motion, contrast, keyboard, ARIA |
 | « guider les Nuitudiants d’aujourd’hui pour contribuer à façonner l’avenir » | *Votre œuvre pour 2046*: on the ending screen (and in the accessible museum) each visitor writes the achievement they want to build; it is exhibited on the lobby plaque (stored only in `localStorage`) |
 | « la 20ème édition » | Lobby plaque *La Nuit de l’Info · 20ᵉ édition* |

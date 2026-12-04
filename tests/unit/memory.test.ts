@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EXHIBITS, EXHIBIT_BY_ID, ephemeralExhibit } from '../../src/data/exhibits';
-import { BASE_HAZE, FADE_SECONDS, PLEDGE_MAX, anchorsOf, futureMemory, haze, sanitizePledge, scramble, stability } from '../../src/store/memory';
+import { PLEDGE_MAX, anchorsOf, futureMemory, haze, memoryOf, sanitizePledge, scramble, stability } from '../../src/store/memory';
+import { FUTURE_EXHIBITS } from '../../src/story/script';
+import { restoration } from '../../src/story/state';
 
 const historical = EXHIBITS.filter((e) => e.kind === 'historical').map((e) => e.id);
 
@@ -20,17 +22,34 @@ describe('fading memories of the future', () => {
     expect(stability([], 'crispr')).toBe(1);
   });
 
-  it('fades unanchored memories over time, never anchored ones', () => {
-    expect(haze(0, 0)).toBeCloseTo(BASE_HAZE);
-    expect(haze(0, FADE_SECONDS / 2)).toBeGreaterThan(haze(0, 0));
-    expect(haze(0, FADE_SECONDS * 10)).toBe(1);
-    expect(haze(1, FADE_SECONDS * 10)).toBe(0);
+  it('veils a memory until its anchors are discovered, with no timer', () => {
+    expect(haze(0)).toBe(1);
+    expect(haze(0.5)).toBe(0.5);
+    expect(haze(1)).toBe(0);
+    expect(haze(2)).toBe(0);
   });
 
-  it('measures the whole future memory', () => {
-    expect(futureMemory([], 0)).toBeCloseTo(1 - BASE_HAZE);
-    expect(futureMemory([], FADE_SECONDS)).toBe(0);
-    expect(futureMemory(historical, FADE_SECONDS)).toBe(1);
+  it('measures the whole future memory from discoveries only', () => {
+    expect(futureMemory([])).toBe(0);
+    expect(futureMemory(['crispr'])).toBeGreaterThan(0);
+    expect(futureMemory(historical)).toBe(1);
+    expect(memoryOf([], [])).toBe(1);
+  });
+
+  it('shares one memory between the adventure and the museum', () => {
+    expect(restoration([])).toBe(memoryOf([], FUTURE_EXHIBITS));
+    let story = restoration([]);
+    let museum = futureMemory([]);
+    const found: string[] = [];
+    for (const id of new Set(FUTURE_EXHIBITS.flatMap(anchorsOf))) {
+      found.push(id);
+      expect(restoration(found)).toBeGreaterThan(story);
+      expect(futureMemory(found)).toBeGreaterThan(museum);
+      story = restoration(found);
+      museum = futureMemory(found);
+    }
+    expect(restoration(found)).toBe(1);
+    for (const id of FUTURE_EXHIBITS) expect(haze(stability(found, id))).toBe(0);
   });
 
   it('scrambles labels deterministically and keeps spaces', () => {

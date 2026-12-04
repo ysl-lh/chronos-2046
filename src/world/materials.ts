@@ -29,6 +29,8 @@ export const mat = {
     memo(`std:${color}:${roughness}:${metalness}`, () => new THREE.MeshStandardMaterial({ color, roughness, metalness })),
   translucent: (color: string, opacity = 0.35) =>
     memo(`tr:${color}:${opacity}`, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })),
+  ghost: (opacity: number) =>
+    memo(`ghost:${opacity}`, () => new THREE.MeshBasicMaterial({ color: '#7fd4ff', wireframe: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })),
 };
 
 const geoCache = new Map<string, THREE.BufferGeometry>();

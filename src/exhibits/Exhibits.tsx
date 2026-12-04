@@ -8,7 +8,7 @@ import { useContent, useLang, useT } from '../i18n';
 import { TOUR } from '../data/tour';
 import { approachExhibit, approachQuiz, crossPortal } from '../player/actions';
 import { useCull } from '../utils/cull';
-import { haze, scramble, stability, timeField } from '../store/memory';
+import { haze, scramble, stability } from '../store/memory';
 import { isPortalUnlocked } from '../store/progress';
 import { useGame, useQuality } from '../store/useGame';
 import { PLACEMENTS, PLAQUES, PORTAL, QUIZ_POINTS, type Placement } from '../world/layout';
@@ -59,6 +59,8 @@ const Stand = memo(function Stand({ p, discovered, focused, stab, fade }: { p: P
   const halo = useRef<THREE.Mesh>(null);
   const m = useMotion();
   const fictional = meta.kind === 'fictional';
+  const ghost = fictional && fade && stab < 1;
+  const solid = Math.round((0.2 + stab * 0.4) * 10) / 10;
   const accent = fictional ? '#3fb8ff' : '#d9a441';
   const theme = THEMES[p.wing];
   useGame((st) => st.fontsRev);
@@ -72,7 +74,7 @@ const Stand = memo(function Stand({ p, discovered, focused, stab, fade }: { p: P
   useEffect(() => () => veil?.dispose(), [veil]);
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
-    const h = veil && fade ? haze(stab, timeField.seconds()) : 0;
+    const h = veil && fade ? haze(stab) : 0;
     if (float.current) {
       float.current.position.y = 2.15 + Math.sin(time * 0.9 + phase) * 0.08 * m;
       const glitch = m === 1 && h > 0 && Math.random() < h * 0.06;
@@ -91,9 +93,19 @@ const Stand = memo(function Stand({ p, discovered, focused, stab, fade }: { p: P
   const data: InteractData = { kind: 'exhibit', id: p.id };
   return (
     <group ref={cull} position={[p.x, 0, p.z]} rotation-y={p.rotY}>
-      <mesh geometry={G.cylinder(32)} material={mat.obsidian()} position-y={0.45} scale={[0.85, 0.9, 0.85]} />
-      <mesh geometry={G.cylinder(32)} material={mat.darkMetal()} position-y={0.94} scale={[0.95, 0.08, 0.95]} />
-      <mesh geometry={G.torus(0.025, 64)} material={discovered ? mat.goldGlow() : mat.glow(theme.trim, 1)} position-y={0.99} rotation-x={Math.PI / 2} scale={0.95} />
+      {ghost ? (
+        <>
+          <mesh geometry={G.cylinder(32)} material={mat.translucent('#7fd4ff', 0.06)} position-y={0.45} scale={[0.85, 0.9, 0.85]} />
+          <mesh geometry={G.cylinder(12)} material={mat.ghost(solid)} position-y={0.45} scale={[0.86, 0.9, 0.86]} />
+          <mesh geometry={G.cylinder(12)} material={mat.ghost(solid)} position-y={0.94} scale={[0.95, 0.08, 0.95]} />
+        </>
+      ) : (
+        <>
+          <mesh geometry={G.cylinder(32)} material={mat.obsidian()} position-y={0.45} scale={[0.85, 0.9, 0.85]} />
+          <mesh geometry={G.cylinder(32)} material={mat.darkMetal()} position-y={0.94} scale={[0.95, 0.08, 0.95]} />
+        </>
+      )}
+      <mesh geometry={G.torus(0.025, 64)} material={discovered ? mat.goldGlow() : ghost ? mat.translucent('#7fd4ff', solid) : mat.glow(theme.trim, 1)} position-y={0.99} rotation-x={Math.PI / 2} scale={0.95} />
       <mesh ref={halo} geometry={G.torus(0.015, 64)} material={focused ? mat.glow('#ffffff', 1.6) : discovered ? mat.goldGlow() : mat.translucent(theme.trim, 0.5)} position-y={0.03} rotation-x={Math.PI / 2} />
       <mesh geometry={G.cylinder(24)} material={mat.translucent(accent, discovered ? 0.1 : 0.05)} position-y={2.05} scale={[0.95, 2.2, 0.95]} />
       <group ref={float} scale={1.2}>

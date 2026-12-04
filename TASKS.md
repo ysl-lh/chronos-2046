@@ -61,7 +61,7 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [ ] Real-GPU profiling on physical devices (not available in this environment)
 
 ## Phase C — Alignment with the official brief (branch `chronos-v2`)
-- [x] Fading memories of the future: unanchored fictional exhibits fade over time (veil, scrambled label, HUD gauge); real exhibits anchor them; panels/accessible text never fade; setting to disable
+- [x] Fading memories of the future: unanchored fictional exhibits fade (veil, scrambled label, HUD gauge); real exhibits anchor them; panels/accessible text never fade; setting to disable
 - [x] Visitor pledge « Votre œuvre pour 2046 » (ending + accessible museum), exhibited on a lobby plaque with the 20th-edition tribute; never persisted in jury mode
 - [x] Ephemeral exhibition: a lobby plaque that features a different exhibit each day
 - [x] Jury demo step « Effacement des souvenirs »; onboarding step « Le temps presse »
@@ -89,5 +89,5 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] NOVA GLB integration prepared: verified asset, emotion → clip mapping, Talk layered on the voice, dissolve and memory recall, desktop/portrait framing, procedural fallback (`src/nova/NovaGlb.tsx`, `rig.ts`, `tests/unit/nova.test.ts`)
 - [ ] Enable the NOVA GLB (`NOVA_GLB_URL`) once the selected challenges' rules allow an external 3D model; then update CLAUDE.md and docs/JURY.md
 - [ ] Jury panel steps and `docs/JURY.md` for the adventure
-- [ ] Museum: replace the fading-memory timer by NOVA's memory; ghost pedestals for undiscovered exhibits
+- [x] One memory for the adventure and the museum: the fading timer is gone, `inspiredBy` stability drives the HUD gauge, the veils, NOVA's memory and ghost pedestals for unanchored fictional exhibits (still clickable, text never fades, setting to disable)
 - [ ] Native-speaker review of the Arabic story text

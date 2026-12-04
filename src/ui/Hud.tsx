@@ -3,7 +3,7 @@ import { EXHIBITS, EXHIBIT_BY_ID, LEADS_TO, REQUIRED_MEMORIES } from '../data/ex
 import { fmt, useContent, useT } from '../i18n';
 import { goLobby, openPanelFromGame, stepExhibit } from '../player/actions';
 import { isTouchDevice } from '../player/pointerLock';
-import { futureMemory, timeField } from '../store/memory';
+import { futureMemory } from '../store/memory';
 import { isPortalUnlocked, memoriesMissing, nextObjective } from '../store/progress';
 import { useGame } from '../store/useGame';
 import { Icon } from './common';
@@ -140,14 +140,8 @@ function FutureMemory() {
   const t = useT();
   const discovered = useGame((s) => s.progress.discovered);
   const fade = useGame((s) => s.settings.memoryFade);
-  const [seconds, setSeconds] = useState(() => timeField.seconds());
-  useEffect(() => {
-    timeField.begin();
-    const id = setInterval(() => setSeconds(timeField.seconds()), 1000);
-    return () => clearInterval(id);
-  }, []);
   if (!fade) return null;
-  const value = Math.round(futureMemory(discovered, seconds) * 100);
+  const value = Math.round(futureMemory(discovered) * 100);
   const low = value < 40;
   return (
     <div className="w-28 sm:w-40" data-testid="future-memory">

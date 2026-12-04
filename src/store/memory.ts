@@ -1,7 +1,5 @@
 import { EXHIBITS, EXHIBIT_BY_ID } from '../data/exhibits';
 
-export const FADE_SECONDS = 300;
-export const BASE_HAZE = 0.3;
 export const PLEDGE_MAX = 160;
 
 const FUTURE = EXHIBITS.filter((e) => e.kind === 'fictional').map((e) => e.id);
@@ -17,13 +15,13 @@ export function stability(discovered: readonly string[], id: string): number {
   return anchors.filter((a) => discovered.includes(a)).length / anchors.length;
 }
 
-export const erosion = (seconds: number) => Math.min(1, Math.max(0, seconds) / FADE_SECONDS);
+export const haze = (stab: number) => 1 - Math.min(1, Math.max(0, stab));
 
-export const haze = (stab: number, seconds: number) => (1 - stab) * (BASE_HAZE + (1 - BASE_HAZE) * erosion(seconds));
-
-export function futureMemory(discovered: readonly string[], seconds: number): number {
-  return FUTURE.reduce((sum, id) => sum + 1 - haze(stability(discovered, id), seconds), 0) / FUTURE.length;
+export function memoryOf(discovered: readonly string[], ids: readonly string[]): number {
+  return ids.length ? ids.reduce((sum, id) => sum + stability(discovered, id), 0) / ids.length : 1;
 }
+
+export const futureMemory = (discovered: readonly string[]) => memoryOf(discovered, FUTURE);
 
 export function scramble(text: string, amount: number): string {
   if (amount <= 0) return text;
@@ -35,16 +33,3 @@ export function sanitizePledge(raw: unknown): string {
   const clean = [...raw].map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch)).join('');
   return [...clean.replace(/\s+/g, ' ').trim()].slice(0, PLEDGE_MAX).join('');
 }
-
-export const timeField = {
-  start: null as number | null,
-  seconds() {
-    return this.start === null ? 0 : (performance.now() - this.start) / 1000;
-  },
-  begin() {
-    this.start ??= performance.now();
-  },
-  advance(seconds: number) {
-    this.start = (this.start ?? performance.now()) - seconds * 1000;
-  },
-};

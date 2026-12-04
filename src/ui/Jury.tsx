@@ -1,7 +1,6 @@
 import { TOUR_STOPS, WINGS } from '../data/exhibits';
 import { useContent, useT } from '../i18n';
 import { approachExhibit, approachQuiz, crossPortal, goTourStep, goWing, openPanelFromGame, showInMuseum } from '../player/actions';
-import { FADE_SECONDS, timeField } from '../store/memory';
 import { useGame } from '../store/useGame';
 import { useMedia } from '../hooks/useMedia';
 
@@ -51,7 +50,6 @@ export function JuryPanel() {
           className={`${btn} w-full`}
           onClick={() => {
             update({ memoryFade: true });
-            timeField.advance(FADE_SECONDS);
             showInMuseum('quantumnet');
           }}
           data-testid="jury-fade"
