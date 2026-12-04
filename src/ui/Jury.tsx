@@ -3,6 +3,7 @@ import { useContent, useT } from '../i18n';
 import { approachExhibit, approachQuiz, crossPortal, goTourStep, goWing, openPanelFromGame, showInMuseum } from '../player/actions';
 import { useGame } from '../store/useGame';
 import { useMedia } from '../hooks/useMedia';
+import { enterStoryAt } from '../story/TimeNav';
 
 const NEXT = { fr: 'ar', ar: 'en', en: 'fr' } as const;
 
@@ -71,6 +72,14 @@ export function JuryPanel() {
         <button className={`${btn} w-full border-gold/50 text-gold-light`} onClick={finale} data-testid="jury-finale">
           10 · {t.juryFinale}
         </button>
+        <p className="hud-label">11 · {t.juryStory}</p>
+        <div className="grid grid-cols-3 gap-1" dir="ltr">
+          {(['past', 'present', 'future'] as const).map((d, i) => (
+            <button key={d} className={`${btn} text-center`} onClick={() => enterStoryAt(d)} data-testid={`jury-story-${d}`}>
+              {['2006', '2026', '2046'][i]}
+            </button>
+          ))}
+        </div>
         <button
           className={`${btn} w-full`}
           onClick={() => {

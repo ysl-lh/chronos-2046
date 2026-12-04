@@ -6,6 +6,7 @@ import { isTouchDevice } from '../player/pointerLock';
 import { futureMemory } from '../store/memory';
 import { isPortalUnlocked, memoriesMissing, nextObjective } from '../store/progress';
 import { useGame } from '../store/useGame';
+import { enterStoryAt, TimeNav } from '../story/TimeNav';
 import { Icon } from './common';
 import { JuryPanel as Jury } from './Jury';
 import { Minimap } from './Minimap';
@@ -216,6 +217,9 @@ export function Hud() {
     <div className="pointer-events-none fixed inset-0 z-20" data-testid="hud">
       <div className="absolute start-3 top-3 sm:start-6 sm:top-5">
         <Objective />
+      </div>
+      <div className="absolute inset-x-0 top-[5.5rem] flex justify-center sm:top-[9rem] lg:top-5">
+        <TimeNav current="museum" onTravel={(d) => d !== 'museum' && enterStoryAt(d)} />
       </div>
       <div className="absolute end-3 top-3 flex flex-col items-end gap-2 sm:end-6 sm:top-5">
         <div className="flex items-center gap-2">

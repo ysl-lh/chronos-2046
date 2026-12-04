@@ -13,6 +13,7 @@ import { G } from '../world/materials';
 import { ProceduralEnvironment } from '../world/ProceduralEnvironment';
 import { Arrival } from './city/Arrival';
 import { City2046 } from './city/City2046';
+import { Visitor } from './city/Visitor';
 import { ERAS, type EraId } from './eras';
 import { FadeDriver, FadingScene } from './fading/FadingScene';
 import { fadeAt } from './fading/timeline';
@@ -22,11 +23,21 @@ import { LabStage } from './lab/LabStage';
 import { isDocked, isLab, type LabId } from './lab/labs';
 import { useLab } from './lab/store';
 import { type Beat, clampStep, STORY } from './script';
-import { Bedroom, roomShot } from './room/Bedroom';
+import { Bedroom, pullState, RING, roomShot } from './room/Bedroom';
+import { paint, paintHalo } from './room/paint';
 import { novaState } from './state';
 import { TimeTunnel } from './tunnel/TimeTunnel';
+import { Traveller } from './tunnel/Traveller';
+
+export interface Cue {
+  pull: boolean;
+  skip: number;
+  met: boolean;
+}
 
 const ease = (dt: number, speed = 2) => 1 - Math.exp(-dt * speed);
+
+const SCREEN_NORMAL = new THREE.Vector3(Math.sin(0.1), 0, Math.cos(0.1));
 
 const labOf = (beat: Beat): LabId | null => (beat.era === 'past' && isLab(beat.exhibit) ? beat.exhibit : null);
 
@@ -114,6 +125,30 @@ function Gate({ era, particles }: { era: EraId; particles: number }) {
   );
 }
 
+function NovaHalo() {
+  const m = useMotion();
+  const r = useMemo(() => {
+    const map = paint(128, 128, paintHalo);
+    return { map, material: new THREE.MeshBasicMaterial({ map, color: '#7cc8ff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }) };
+  }, []);
+  useEffect(
+    () => () => {
+      r.map.dispose();
+      r.material.dispose();
+    },
+    [r],
+  );
+  useFrame(({ clock }, dt) => {
+    r.material.opacity += (0.55 + Math.sin(clock.elapsedTime * 1.4 * m) * 0.08 - r.material.opacity) * ease(dt, 1.5);
+  });
+  return (
+    <>
+      <mesh geometry={G.plane()} material={r.material} position={[0, 0.2, -0.8]} scale={4.2} />
+      <pointLight color="#bfe6ff" position={[0.4, 0.8, 1.6]} intensity={5} distance={6} decay={2} />
+    </>
+  );
+}
+
 function Seed() {
   const ref = useRef<THREE.Mesh>(null);
   const m = useMotion();
@@ -176,7 +211,7 @@ function stage(viewport: { width: number; height: number; aspect: number }, beat
   return { wide, novaPos, showPos, scale };
 }
 
-function Layout({ onScreen }: { onScreen: () => void }) {
+function Layout({ onScreen, cue }: { onScreen: () => void; cue: Cue }) {
   const step = useGame((s) => clampStep(s.progress.story));
   const discovered = useGame((s) => s.progress.discovered);
   const speaking = useVoice((s) => s.speaking);
@@ -207,8 +242,9 @@ function Layout({ onScreen }: { onScreen: () => void }) {
       <FadeDriver active={fading} />
       {nova.visible && (
         <group position={novaPos} scale={novaScale}>
+          {beat.era === 'past' && <NovaHalo />}
           <DissolveParticles count={quality === 'low' ? 260 : 700}>
-            <Arrival play={beat.id === 'meet'}>
+            <Arrival play={beat.id === 'meet'} skip={cue.skip}>
               <Nova emotion={nova.emotion} restore={fading ? 1 : nova.restore} speaking={speaking} />
             </Arrival>
           </DissolveParticles>
@@ -216,8 +252,12 @@ function Layout({ onScreen }: { onScreen: () => void }) {
       )}
       {beat.era === 'faded' && <FadingScene novaPos={novaPos} scale={scale} />}
       {beat.era === 'portal' && <TimeTunnel key={beat.id} dir={beat.id === 'farewell' ? -1 : 1} />}
+      {beat.id === 'portal' && <Traveller />}
       {beat.era === 'future' && <City2046 beat={beat.id} />}
-      {beat.era === 'night' && <Bedroom awake={beat.special === 'prompt'} onScreen={onScreen} />}
+      {beat.era === 'future' && (
+        <Visitor x={beat.id === 'meet' ? viewport.width * (wide ? 0.16 : 0.2) : 0} z={beat.id === 'meet' ? 1.6 : 2.4} scale={wide ? 1.35 : 1.1} facing={beat.id !== 'meet' ? -0.5 : cue.met ? 0.9 : 0.15} />
+      )}
+      {beat.era === 'night' && <Bedroom awake={beat.special === 'prompt'} pull={cue.pull} onScreen={onScreen} />}
       {lab && <LabStage key={`stage-${lab}`} id={lab} show={showPos} scale={scale * 0.8} />}
       {inFlight && <Fragment key={`fragment-${lab}`} from={showPos} to={novaPos} slow={!reduced} onLand={() => setFlying(null)} />}
       {beat.exhibit && !lab && (
@@ -249,6 +289,10 @@ function Rig({ era }: { era: EraId }) {
       camera.position.set(0, 2.8, 12.5);
       look.current.set(0, 1.6, 0);
     }
+    if (era === 'portal' && prevEra.current === 'night') {
+      camera.position.set(0, 0.4, 7);
+      look.current.set(0, 0.3, 0);
+    }
     prevEra.current = era;
   }, [era, camera, m]);
   useFrame(({ camera, clock, pointer, size }, dt) => {
@@ -265,6 +309,14 @@ function Rig({ era }: { era: EraId }) {
       goal.pos.y += pointer.y * 0.05 * m + Math.cos(t * 0.2) * 0.025;
       fov = shot.fov;
       k = ease(dt, 1.4);
+      const dive = THREE.MathUtils.smoothstep(pullState.k, 0.3, 1) * m;
+      if (dive > 0) {
+        close.pos.copy(RING).addScaledVector(SCREEN_NORMAL, 0.9 - dive * 0.78);
+        goal.pos.lerp(close.pos, dive * dive);
+        goal.look.lerp(RING, dive);
+        fov += (34 - fov) * dive;
+        k = ease(dt, 1.4 + dive * 5);
+      }
     } else {
       goal.pos.set(pointer.x * 0.3 * m + Math.sin(t * 0.2) * 0.15, 0.4 + pointer.y * 0.2 * m + Math.cos(t * 0.15) * 0.1, 7);
       goal.look.set(0, 0.3, 0);
@@ -304,7 +356,7 @@ function Rig({ era }: { era: EraId }) {
   return null;
 }
 
-export default function StageScene({ era, onScreen }: { era: EraId; onScreen: () => void }) {
+export default function StageScene({ era, onScreen, cue }: { era: EraId; onScreen: () => void; cue: Cue }) {
   const quality = useQuality();
   return (
     <Canvas
@@ -324,7 +376,7 @@ export default function StageScene({ era, onScreen }: { era: EraId; onScreen: ()
       <Atmosphere era={era} />
       <Particles era={era} count={quality === 'low' ? 500 : 1500} />
       <Gate era={era} particles={quality === 'low' ? 300 : 900} />
-      <Layout onScreen={onScreen} />
+      <Layout onScreen={onScreen} cue={cue} />
       <Rig era={era} />
     </Canvas>
   );

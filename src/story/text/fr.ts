@@ -10,6 +10,8 @@ export const fr: StoryText = {
     discover: 'Découvrir',
     replay: 'Réécouter',
     skip: 'Aller au musée',
+    skipAnim: 'Passer l’animation',
+    arriving: 'Arrivée en 2046…',
     home: 'Accueil',
     voiceOn: 'Activer la voix de NOVA',
     voiceOff: 'Couper la voix de NOVA',
@@ -27,6 +29,7 @@ export const fr: StoryText = {
     fictionAnswer: 'Non, c’est un futur imaginé : il n’existe pas encore. Mais il s’inspire de vraies découvertes : {list}.',
     rememberLine: 'Je me souviens… {list} ! Merci !',
     kind: { story: 'Récit', real: 'Réel · sourcé', fiction: 'Fiction', between: 'Voyage dans le temps' },
+    timeNav: { label: 'Voyage dans le temps', past: 'Passé', present: 'Présent', future: 'Futur', museum: 'Musée' },
   },
   speakers: { narrator: 'Récit', nova: 'NOVA', child: 'Toi' },
   eras: {
@@ -81,7 +84,7 @@ export const fr: StoryText = {
   city: {
     fields: { medicine: 'Médecine', science: 'Science', environment: 'Environnement', technology: 'Technologie' },
     describe:
-      'Autour de toi, une cité universelle de 2046 — un monde imaginé : tours de verre et de pierre claire couvertes de jardins, passerelles suspendues, champs et tour solaires, usine de dessalement solaire au bord de l’océan, canal d’eau potable, train à lévitation, navettes et drones silencieux. Quatre hologrammes séparent les avancées réelles et sourcées des projections fictives.',
+      'Autour de toi, une cité universelle de 2046 — un monde imaginé : tours de verre et de pierre claire couvertes de jardins, passerelles suspendues, champs et tour solaires, usine de dessalement solaire au bord de l’océan, canal d’eau potable, train à lévitation, navettes et drones silencieux. Voitures volantes, robots marcheurs et balises holographiques sont des technologies fictives. Quatre hologrammes séparent les avancées réelles et sourcées des projections fictives.',
   },
   lab: {
     who: 'Qui ?',

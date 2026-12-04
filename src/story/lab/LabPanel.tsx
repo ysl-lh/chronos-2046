@@ -9,7 +9,7 @@ import { BASE_COLOR } from './colors';
 import { DNA_CHUNKS, FOLD_GOAL, GUIDE_RNA, labGoal, SAHEL_COUNTRIES, showHint, SOLAR_HOUSES, type LabId } from './labs';
 import { useLab } from './store';
 
-const chip = 'min-h-[44px] rounded-full border px-3 py-2 text-sm transition-colors disabled:cursor-default';
+const chip = 'min-h-[44px] rounded-full border bg-white/[0.03] px-3.5 py-2 text-sm backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-px active:translate-y-0 disabled:cursor-default disabled:hover:translate-y-0';
 
 function Letters({ text }: { text: string }) {
   return (
@@ -194,15 +194,15 @@ export function LabPanel({ id, found }: { id: LabId; found: boolean }) {
   const futures = remembers(id);
 
   return (
-    <div className="mt-3 space-y-3" data-testid="lab" data-lab={id} data-done={ready && done}>
-      <dl className="flex flex-wrap items-baseline gap-x-2 text-sm">
+    <div className="mt-3 space-y-2.5" data-testid="lab" data-lab={id} data-done={ready && done}>
+      <dl className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
         <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-light/80">{st.lab.who}</dt>
         <dd className="text-white/85" data-testid="lab-who">
           {text.who}
         </dd>
       </dl>
 
-      <section className="border border-holo/25 bg-[#06121f]/70 p-3" aria-labelledby="lab-title">
+      <section className="rounded-2xl border border-holo/20 bg-gradient-to-br from-[#0b2238]/55 to-[#060a14]/40 p-3.5 shadow-[inset_0_1px_0_rgba(159,225,255,0.12),0_12px_30px_-18px_rgba(63,184,255,0.45)] backdrop-blur-md" aria-labelledby="lab-title">
         <h4 id="lab-title" className="font-mono text-[10px] uppercase tracking-[0.25em] text-holo-light">
           <span aria-hidden="true">⚗ </span>
           {st.lab.experiment}
@@ -215,7 +215,7 @@ export function LabPanel({ id, found }: { id: LabId; found: boolean }) {
       </section>
 
       {found && futures.length > 0 && (
-        <section className="anim-fade-up flex flex-wrap items-center gap-2 border border-holo/30 bg-holo/5 p-3 text-sm" data-testid="lab-future">
+        <section className="anim-fade-up flex flex-wrap items-center gap-2 rounded-xl border border-holo/25 bg-holo/[0.06] p-3 text-sm" data-testid="lab-future">
           <h4 className="w-full font-mono text-[10px] uppercase tracking-[0.25em] text-holo-light">{st.lab.future}</h4>
           {futures.map((f) => (
             <span key={f} className="flex flex-wrap items-center gap-2">

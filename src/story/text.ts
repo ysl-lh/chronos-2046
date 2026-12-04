@@ -18,6 +18,8 @@ export interface StoryText {
     discover: string;
     replay: string;
     skip: string;
+    skipAnim: string;
+    arriving: string;
     home: string;
     voiceOn: string;
     voiceOff: string;
@@ -35,6 +37,7 @@ export interface StoryText {
     fictionAnswer: string;
     rememberLine: string;
     kind: Record<'story' | 'real' | 'fiction' | 'between', string>;
+    timeNav: Record<'label' | 'past' | 'present' | 'future' | 'museum', string>;
   };
   speakers: Record<Speaker, string>;
   eras: Record<EraId, string>;

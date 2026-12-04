@@ -22,7 +22,17 @@ export type ModelKey =
   | 'telescope'
   | 'helicopter'
   | 'marsbase'
-  | 'ringhabitat';
+  | 'ringhabitat'
+  | 'vaccine'
+  | 'spine'
+  | 'fusion'
+  | 'ocean'
+  | 'qubits'
+  | 'weather'
+  | 'asteroid'
+  | 'lander';
+
+export type Facet = 'unusual' | 'collective';
 
 export interface Source {
   label: string;
@@ -37,6 +47,7 @@ export interface ExhibitMeta {
   model: ModelKey;
   sources: Source[];
   inspiredBy?: string[];
+  facet?: Facet;
 }
 
 export interface ExhibitText {

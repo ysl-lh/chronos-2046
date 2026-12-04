@@ -506,7 +506,7 @@ function Quantum() {
   );
 }
 
-function Robot() {
+export function Robot() {
   const arm = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const m = useMotion();
@@ -735,6 +735,274 @@ function RingHabitat() {
   );
 }
 
+function Vaccine() {
+  return (
+    <Spin speed={0.35}>
+      <group position-y={-0.15}>
+        <mesh geometry={G.cylinder(32)} material={mat.glass()} scale={[0.2, 0.75, 0.2]} />
+        <mesh geometry={G.cylinder(32)} material={mat.emissive('#f3cf7a', '#d9a441', 0.9)} position-y={-0.12} scale={[0.17, 0.48, 0.17]} />
+        <mesh geometry={G.cylinder(32)} material={mat.standard('#3a8f6a', 0.5, 0.2)} position-y={0.43} scale={[0.21, 0.12, 0.21]} />
+        <mesh geometry={G.cylinder(32)} material={mat.darkMetal()} position-y={0.51} scale={[0.12, 0.05, 0.12]} />
+      </group>
+      <group position={[0.38, 0.05, 0]} rotation-z={-0.55}>
+        <mesh geometry={G.cylinder(16)} material={mat.glass()} scale={[0.06, 0.6, 0.06]} />
+        <mesh geometry={G.cylinder(16)} material={mat.glow('#f3cf7a', 1.1)} position-y={-0.1} scale={[0.045, 0.3, 0.045]} />
+        <mesh geometry={G.cylinder(8)} material={mat.white()} position-y={0.4} scale={[0.012, 0.25, 0.012]} />
+        <mesh geometry={G.cylinder(16)} material={mat.white()} position-y={0.53} scale={[0.07, 0.015, 0.07]} />
+        <mesh geometry={G.cylinder(6)} material={mat.darkMetal()} position-y={-0.38} scale={[0.004, 0.16, 0.004]} />
+      </group>
+      <group position-y={-0.6}>
+        <mesh geometry={G.torus(0.012, 64)} material={mat.goldGlow()} rotation-x={Math.PI / 2} scale={0.62} />
+        {[0, 1, 2, 3].map((i) => {
+          const a = (i / 4) * Math.PI * 2;
+          return <mesh key={i} geometry={G.sphere(12)} material={mat.glow('#3fe0c0', 1.3)} position={[Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62]} scale={0.05} />;
+        })}
+      </group>
+    </Spin>
+  );
+}
+
+function Spine() {
+  const pulse = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  useFrame(({ clock }) => {
+    if (!pulse.current) return;
+    const u = (clock.elapsedTime * 0.45 * m) % 1;
+    pulse.current.position.y = 0.55 - u * 1.3;
+    pulse.current.scale.setScalar(0.05 + Math.sin(u * Math.PI) * 0.03);
+  });
+  return (
+    <Spin speed={0.3}>
+      <mesh geometry={G.sphere(32)} material={mat.translucent('#7fd4ff', 0.12)} position-y={0.62} scale={[0.3, 0.26, 0.32]} />
+      <mesh geometry={G.cylinder(24)} material={mat.gold()} position={[0, 0.84, 0]} scale={[0.1, 0.02, 0.1]} />
+      <mesh geometry={G.cylinder(24)} material={mat.glow('#7fd4ff', 1.4)} position={[0, 0.855, 0]} scale={[0.06, 0.01, 0.06]} />
+      {Array.from({ length: 9 }, (_, i) => {
+        const y = 0.3 - i * 0.13;
+        return (
+          <group key={i} position-y={y}>
+            <mesh geometry={G.cylinder(16)} material={mat.white()} scale={[0.1 + i * 0.006, 0.07, 0.09 + i * 0.006]} />
+            <mesh geometry={G.box()} material={mat.white()} position-z={-0.1} scale={[0.04, 0.05, 0.1]} />
+            <mesh geometry={G.cylinder(16)} material={mat.translucent('#3fb8ff', 0.4)} position-y={-0.065} scale={[0.09, 0.02, 0.08]} />
+          </group>
+        );
+      })}
+      <mesh geometry={G.box()} material={mat.gold()} position={[0, -0.75, 0.13]} scale={[0.16, 0.08, 0.02]} />
+      <mesh geometry={G.box()} material={mat.glow('#3fb8ff', 1.2)} position={[0, -0.75, 0.141]} scale={[0.1, 0.03, 0.005]} />
+      <mesh ref={pulse} geometry={G.sphere(12)} material={mat.glow('#9fe1ff', 1.8)} position-z={0.12} />
+    </Spin>
+  );
+}
+
+function Fusion() {
+  const core = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  const beams = useMemo(() => {
+    const out: THREE.Matrix4[] = [];
+    for (const side of [1, -1])
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + (side > 0 ? 0 : Math.PI / 8);
+        out.push(between(new THREE.Vector3(Math.cos(a) * 0.55, side * 0.8, Math.sin(a) * 0.55), new THREE.Vector3(0, side * 0.16, 0), 0.008));
+      }
+    return out;
+  }, []);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useInstances(ref, beams);
+  useFrame(({ clock }) => {
+    if (core.current) core.current.scale.setScalar(0.05 + Math.max(0, Math.sin(clock.elapsedTime * 2.2 * m)) * 0.035);
+  });
+  return (
+    <Spin speed={0.25}>
+      <instancedMesh ref={ref} args={[G.cylinder(6), mat.glow('#8f7bff', 1.6), beams.length]} />
+      <mesh geometry={G.cylinder(32)} material={mat.translucent('#f3cf7a', 0.3)} scale={[0.12, 0.32, 0.12]} />
+      {[0.16, -0.16].map((y) => (
+        <mesh key={y} geometry={G.torus(0.12, 32)} material={mat.gold()} position-y={y} rotation-x={Math.PI / 2} scale={0.11} />
+      ))}
+      <mesh ref={core} geometry={G.sphere(24)} material={mat.glow('#fff1c4', 2)} />
+      {[0.8, -0.8].map((y) => (
+        <mesh key={y} geometry={G.torus(0.02, 64)} material={mat.darkMetal()} position-y={y} rotation-x={Math.PI / 2} scale={0.55} />
+      ))}
+    </Spin>
+  );
+}
+
+function Ocean() {
+  const school = useRef<THREE.InstancedMesh>(null);
+  const fish = useMemo(() => {
+    const r = seeded(11);
+    return Array.from({ length: 28 }, (_, i) => {
+      const a = (i / 28) * Math.PI * 2;
+      const rad = 0.32 + r() * 0.2;
+      return compose(Math.cos(a) * rad, -0.35 + r() * 0.35, Math.sin(a) * rad, [0.035, 0.02, 0.07], new THREE.Euler(0, -a, 0));
+    });
+  }, []);
+  useInstances(school, fish);
+  return (
+    <group>
+      <mesh geometry={G.sphere(48)} material={mat.translucent('#1f7fd0', 0.22)} position-y={-0.2} scale={[0.68, 0.45, 0.68]} />
+      <mesh geometry={G.cylinder(64)} material={mat.emissive('#0b3d6b', '#0a4a8a', 0.6)} position-y={0.25} scale={[0.66, 0.015, 0.66]} />
+      {[0.25, 0.42, 0.58].map((s, i) => (
+        <mesh key={s} geometry={G.torus(0.015, 64)} material={mat.glow('#7fd4ff', 0.7 + i * 0.2)} position-y={0.27} rotation-x={Math.PI / 2} scale={s} />
+      ))}
+      <mesh geometry={G.torus(0.02, 96)} material={mat.goldGlow()} position-y={-0.2} rotation-x={Math.PI / 2} scale={0.72} />
+      <Spin speed={0.5}>
+        <instancedMesh ref={school} args={[G.octa(), mat.glow('#9fe1ff', 1.2), fish.length]} />
+      </Spin>
+    </group>
+  );
+}
+
+function Qubits() {
+  const patch = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  const dots = useMemo(() => {
+    const data: THREE.Matrix4[] = [];
+    const measure: THREE.Matrix4[] = [];
+    for (let i = 0; i < 7; i++)
+      for (let j = 0; j < 7; j++) ((i + j) % 2 ? measure : data).push(compose((i - 3) * 0.14, 0.03, (j - 3) * 0.14, 0.035));
+    return { data, measure };
+  }, []);
+  const a = useRef<THREE.InstancedMesh>(null);
+  const b = useRef<THREE.InstancedMesh>(null);
+  useInstances(a, dots.data);
+  useInstances(b, dots.measure);
+  useFrame(({ clock }) => {
+    if (patch.current) (patch.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.2 * Math.sin(clock.elapsedTime * 2 * m);
+  });
+  const glowMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#f3cf7a', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), []);
+  return (
+    <Spin speed={0.2}>
+      <group rotation-x={0.55}>
+        <mesh geometry={G.box()} material={mat.darkMetal()} scale={[1.12, 0.04, 1.12]} />
+        <mesh geometry={G.box()} material={mat.gold()} position-y={-0.03} scale={[1.18, 0.02, 1.18]} />
+        <instancedMesh ref={a} args={[G.sphere(10), mat.goldGlow(), dots.data.length]} />
+        <instancedMesh ref={b} args={[G.sphere(10), mat.holoGlow(), dots.measure.length]} />
+        <mesh ref={patch} geometry={G.box()} material={glowMat} position-y={0.05} scale={[0.98, 0.02, 0.98]} />
+      </group>
+      <mesh geometry={G.cylinder(24)} material={mat.white()} position-y={-0.45} scale={[0.1, 0.8, 0.1]} />
+      {[0.1, 0.25, 0.4].map((y) => (
+        <mesh key={y} geometry={G.cylinder(32)} material={mat.gold()} position-y={-0.6 + y} scale={[0.22 - y * 0.2, 0.015, 0.22 - y * 0.2]} />
+      ))}
+    </Spin>
+  );
+}
+
+function Weather() {
+  const bands = useRef<THREE.Group>(null);
+  const m = useMotion();
+  useFrame((_, dt) => {
+    bands.current?.children.forEach((c, i) => {
+      c.rotation.y += dt * (0.25 + i * 0.12) * (i % 2 ? -1 : 1) * m;
+    });
+  });
+  const spiral = useMemo(() => {
+    const pts = Array.from({ length: 60 }, (_, i) => {
+      const t = i / 59;
+      const a = t * Math.PI * 5;
+      const r = 0.02 + t * 0.2;
+      return new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0);
+    });
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.012, 6, false);
+  }, []);
+  return (
+    <group>
+      <Spin speed={0.15}>
+        <mesh geometry={G.sphere(48)} material={mat.emissive('#1f5fbf', '#0a2a66', 0.5)} scale={0.5} />
+        <mesh geometry={G.sphere(32)} material={mat.standard('#3f8f5a', 0.9, 0)} position={[0.12, 0.1, 0]} scale={[0.43, 0.3, 0.42]} />
+        <mesh geometry={spiral} material={mat.glow('#ffffff', 1.1)} position={[0, 0.12, 0.53]} rotation-x={-0.2} />
+      </Spin>
+      <group ref={bands}>
+        {[0.25, -0.05, -0.3].map((y, i) => (
+          <group key={y} position-y={y}>
+            <mesh geometry={G.torus(0.025, 64)} material={mat.translucent('#ffffff', 0.35)} rotation={[Math.PI / 2 + 0.18, 0, 0]} scale={Math.sqrt(0.25 - y * y * 0.5) + 0.08 + i * 0.01} />
+          </group>
+        ))}
+      </group>
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (i / 6) * Math.PI * 2;
+        return <mesh key={i} geometry={G.sphere(8)} material={mat.glow('#3fb8ff', 1.4)} position={[Math.cos(a) * 0.72, 0.55, Math.sin(a) * 0.72]} scale={0.03} />;
+      })}
+      <mesh geometry={G.torus(0.008, 96)} material={mat.glow('#3fb8ff', 1)} position-y={0.55} rotation-x={Math.PI / 2} scale={0.72} />
+    </group>
+  );
+}
+
+function Asteroid() {
+  const moon = useRef<THREE.Group>(null);
+  const craft = useRef<THREE.Group>(null);
+  const flash = useRef<THREE.Mesh>(null);
+  const m = useMotion();
+  const target = useMemo(() => new THREE.Vector3(), []);
+  const start = useMemo(() => new THREE.Vector3(-0.9, 0.75, 0.7), []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * m;
+    const a = t * 0.6;
+    moon.current?.position.set(Math.cos(a) * 0.6, 0.05, Math.sin(a) * 0.6);
+    const u = (t * 0.18) % 1;
+    if (moon.current) target.copy(moon.current.position);
+    if (craft.current) {
+      craft.current.visible = u < 0.85;
+      craft.current.position.lerpVectors(start, target, Math.min(1, u / 0.85));
+      craft.current.lookAt(target);
+    }
+    if (flash.current) {
+      const f = u >= 0.85 ? 1 - (u - 0.85) / 0.15 : 0;
+      flash.current.visible = f > 0;
+      flash.current.position.copy(target);
+      flash.current.scale.setScalar(0.04 + (1 - f) * 0.14);
+    }
+  });
+  return (
+    <group position-y={-0.1}>
+      <mesh geometry={G.ico(1)} material={mat.standard('#8a8178', 0.95, 0.05)} scale={[0.34, 0.3, 0.33]} />
+      <mesh geometry={G.torus(0.006, 96)} material={mat.translucent('#7fd4ff', 0.5)} position-y={0.05} rotation-x={Math.PI / 2} scale={0.6} />
+      <group ref={moon}>
+        <mesh geometry={G.ico(0)} material={mat.standard('#a69c90', 0.95, 0.05)} scale={[0.09, 0.07, 0.08]} />
+      </group>
+      <group ref={craft}>
+        <mesh geometry={G.box()} material={mat.gold()} scale={0.05} />
+        <mesh geometry={G.box()} material={mat.emissive('#1f3f8f', '#0a2a66', 0.6)} scale={[0.28, 0.005, 0.04]} />
+        <mesh geometry={G.cylinder(6)} material={mat.glow('#9fe1ff', 1.4)} position-z={-0.06} rotation-x={Math.PI / 2} scale={[0.008, 0.08, 0.008]} />
+      </group>
+      <mesh ref={flash} geometry={G.sphere(16)} material={mat.glow('#ffd38a', 2)} />
+    </group>
+  );
+}
+
+function Lander() {
+  const legs = [0, 1, 2, 3].map((i) => (i / 4) * Math.PI * 2 + Math.PI / 4);
+  return (
+    <Spin speed={0.15} y={-0.6}>
+      <mesh geometry={G.sphere(40)} material={mat.standard('#8d8d93', 0.95, 0)} scale={[1, 0.1, 1]} />
+      {[
+        [0.55, 0.3, 0.12],
+        [-0.5, -0.4, 0.09],
+        [0.2, -0.6, 0.07],
+      ].map(([x, z, r], i) => (
+        <mesh key={i} geometry={G.cylinder(24)} material={mat.standard('#5d5d63', 0.95, 0)} position={[x, 0.09, z]} scale={[r, 0.01, r]} />
+      ))}
+      <group position-y={0.1}>
+        <mesh geometry={G.box()} material={mat.gold()} position-y={0.26} scale={[0.34, 0.22, 0.34]} />
+        <mesh geometry={G.box()} material={mat.emissive('#1f3f8f', '#0a2a66', 0.6)} position-y={0.38} scale={[0.3, 0.012, 0.3]} />
+        <mesh geometry={G.cylinder(16)} material={mat.white()} position={[0.1, 0.46, 0.05]} scale={[0.05, 0.08, 0.05]} />
+        {legs.map((a, i) => (
+          <mesh key={i} geometry={G.cylinder(6)} material={mat.white()} position={[Math.cos(a) * 0.24, 0.07, Math.sin(a) * 0.24]} rotation={[Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]} scale={[0.012, 0.22, 0.012]} />
+        ))}
+        <mesh geometry={G.box()} material={mat.darkMetal()} position={[0, 0.08, 0.3]} rotation-x={0.45} scale={[0.1, 0.008, 0.3]} />
+        <group position={[0.05, 0.05, 0.58]}>
+          <mesh geometry={G.box()} material={mat.standard('#c8c8c8', 0.4, 0.6)} scale={[0.12, 0.04, 0.16]} />
+          <mesh geometry={G.box()} material={mat.emissive('#1f3f8f', '#0a2a66', 0.6)} position-y={0.04} scale={[0.14, 0.005, 0.1]} />
+          {[-1, 1].flatMap((sx) =>
+            [-1, 0, 1].map((sz) => (
+              <mesh key={`${sx}${sz}`} geometry={G.cylinder(10)} material={mat.darkMetal()} position={[sx * 0.075, -0.02, sz * 0.06]} rotation-z={Math.PI / 2} scale={[0.022, 0.015, 0.022]} />
+            )),
+          )}
+        </group>
+      </group>
+      <mesh geometry={G.sphere(24)} material={mat.emissive('#1f5fbf', '#0a2a66', 0.6)} position={[-0.45, 1.25, -0.3]} scale={0.1} />
+    </Spin>
+  );
+}
+
 export const MODELS: Record<ModelKey, () => ReactElement> = {
   dna: Dna,
   mrna: Mrna,
@@ -756,4 +1024,12 @@ export const MODELS: Record<ModelKey, () => ReactElement> = {
   telescope: Telescope,
   marsbase: MarsBase,
   ringhabitat: RingHabitat,
+  vaccine: Vaccine,
+  spine: Spine,
+  fusion: Fusion,
+  ocean: Ocean,
+  qubits: Qubits,
+  weather: Weather,
+  asteroid: Asteroid,
+  lander: Lander,
 };

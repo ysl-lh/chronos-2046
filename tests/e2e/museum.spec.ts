@@ -190,7 +190,7 @@ test('accessible museum shares progress with the 3D museum, FR/AR', async ({ pag
   await expect(page.getByTestId('accessible-museum')).toBeVisible();
   await expect(page.getByTestId('a11y-sahel')).toContainText(/fictif/i);
   await page.getByTestId('recover-greenwall').click();
-  await expect(page.getByTestId('a11y-progress')).toContainText('1/20');
+  await expect(page.getByTestId('a11y-progress')).toContainText('1/28');
   await page.getByTestId('lang-ar').first().click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByTestId('a11y-greenwall')).toContainText('السور الأخضر');

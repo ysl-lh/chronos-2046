@@ -5,7 +5,7 @@ Le modèle final, réalisé dans Blender, le remplace sans toucher au récit ni 
 
 ## Activation
 1. Exporter `nova.glb` dans `public/models/nova.glb`.
-2. Dans `src/nova/config.ts`, remplacer `null` par `'/models/nova.glb'`.
+2. Dans `src/nova/config.ts`, remplacer `null` par `NOVA_GLB_ASSET` (`'/models/nova.glb'`).
 
 Si le fichier est absent ou invalide, le placeholder reste affiché (repli automatique, aucune erreur bloquante).
 
@@ -40,6 +40,6 @@ Un mesh sans matériau (la tête de l'export actuel) reçoit le matériau `M_Bla
 
 ## Modèle livré
 `public/models/nova.glb` : 1 038 592 octets, Blender glTF I/O 5.2, sans Draco ni extension requise, 9 matériaux dont `Glow`, clips `Idle`, `Happy`, `Sad`, `Talk`, `Think`, `Wave`. Vérifié par `tests/unit/nova.test.ts`.
-**Activé dans un commit séparé** : `NOVA_GLB_URL = '/models/nova.glb'`. Les règlements des défis choisis n'ont pas encore confirmé qu'un modèle 3D externe est autorisé (`CLAUDE.md` et `docs/JURY.md` l'excluent encore) : si ce n'est pas le cas, annuler ce commit remet `null` et le placeholder procédural.
+**Désactivé temporairement** (`NOVA_GLB_URL = null`) : les règlements des défis n'ont pas confirmé qu'un modèle 3D externe est autorisé. NOVA utilise le placeholder procédural (mêmes émotions, voix et effacement). Le modèle et son intégration (`NovaGlb.tsx`, `rig.ts`, test) sont conservés ; pour le réactiver une fois la règle confirmée, mettre `NOVA_GLB_URL = NOVA_GLB_ASSET` et adapter le test et `CLAUDE.md`.
 
 Séparation : le récit (`src/story/script.ts`) choisit l'émotion, `src/story/state.ts` calcule la mémoire, `src/nova/emotion.ts` traduit l'émotion en paramètres, `src/nova/Nova.tsx` choisit le rendu (GLB ou placeholder).

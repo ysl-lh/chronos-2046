@@ -36,6 +36,29 @@ export const EXHIBITS: ExhibitMeta[] = [
       { label: 'Nobel Prize in Chemistry 2024 — press release', url: 'https://www.nobelprize.org/prizes/chemistry/2024/press-release/' },
     ],
   },
+  {
+    id: 'malaria',
+    wing: 'health',
+    year: 2023,
+    kind: 'historical',
+    model: 'vaccine',
+    facet: 'collective',
+    sources: [
+      { label: 'WHO — R21/Matrix-M malaria vaccine recommendation (2 October 2023)', url: 'https://www.who.int/news/item/02-10-2023-who-recommends-r21-matrix-m-vaccine-for-malaria-prevention-in-updated-advice-on-immunization' },
+      { label: 'Datoo et al., The Lancet 403 (2024) — phase 3 trial', url: 'https://doi.org/10.1016/S0140-6736(23)02511-4' },
+    ],
+  },
+  {
+    id: 'brainspine',
+    wing: 'health',
+    year: 2023,
+    kind: 'historical',
+    model: 'spine',
+    facet: 'unusual',
+    sources: [
+      { label: 'Lorach et al., Nature 618 (2023)', url: 'https://doi.org/10.1038/s41586-023-06094-5' },
+    ],
+  },
   { id: 'bioprint', wing: 'health', year: 2034, kind: 'fictional', model: 'bioprint', sources: [], inspiredBy: ['alphafold', 'crispr'] },
   { id: 'nanomedic', wing: 'health', year: 2041, kind: 'fictional', model: 'nanoswarm', sources: [], inspiredBy: ['mrna'] },
 
@@ -68,6 +91,28 @@ export const EXHIBITS: ExhibitMeta[] = [
     sources: [
       { label: 'IEA — World Energy Outlook 2020', url: 'https://www.iea.org/reports/world-energy-outlook-2020' },
       { label: 'IRENA — Renewable Power Generation Costs', url: 'https://www.irena.org/Publications/2023/Aug/Renewable-Power-Generation-Costs-in-2022' },
+    ],
+  },
+  {
+    id: 'ignition',
+    wing: 'energy',
+    year: 2022,
+    kind: 'historical',
+    model: 'fusion',
+    sources: [
+      { label: 'U.S. Department of Energy — Fusion ignition announcement (13 December 2022)', url: 'https://www.energy.gov/articles/doe-national-laboratory-makes-history-achieving-fusion-ignition' },
+      { label: 'Lawrence Livermore National Laboratory — Fusion ignition', url: 'https://www.llnl.gov/article/49306/lawrence-livermore-national-laboratory-achieves-fusion-ignition' },
+    ],
+  },
+  {
+    id: 'highseas',
+    wing: 'energy',
+    year: 2026,
+    kind: 'historical',
+    model: 'ocean',
+    facet: 'collective',
+    sources: [
+      { label: 'United Nations — BBNJ Agreement (High Seas Treaty)', url: 'https://www.un.org/bbnjagreement/en' },
     ],
   },
   { id: 'sahel', wing: 'energy', year: 2031, kind: 'fictional', model: 'desalination', sources: [], inspiredBy: ['greenwall', 'solar'] },
@@ -104,6 +149,27 @@ export const EXHIBITS: ExhibitMeta[] = [
       { label: 'Arute et al., Nature 574 (2019)', url: 'https://doi.org/10.1038/s41586-019-1666-5' },
     ],
   },
+  {
+    id: 'qec',
+    wing: 'technology',
+    year: 2024,
+    kind: 'historical',
+    model: 'qubits',
+    sources: [
+      { label: 'Acharya et al. (Google Quantum AI), Nature 638 (2025), published 9 December 2024', url: 'https://doi.org/10.1038/s41586-024-08449-y' },
+    ],
+  },
+  {
+    id: 'aiweather',
+    wing: 'technology',
+    year: 2025,
+    kind: 'historical',
+    model: 'weather',
+    facet: 'collective',
+    sources: [
+      { label: 'ECMWF — AI forecasts become operational (25 February 2025)', url: 'https://www.ecmwf.int/en/about/media-centre/news/2025/ecmwfs-ai-forecasts-become-operational' },
+    ],
+  },
   { id: 'robots', wing: 'technology', year: 2033, kind: 'fictional', model: 'robot', sources: [], inspiredBy: ['transformer'] },
   { id: 'quantumnet', wing: 'technology', year: 2040, kind: 'fictional', model: 'quantumnet', sources: [], inspiredBy: ['quantum'] },
 
@@ -136,6 +202,29 @@ export const EXHIBITS: ExhibitMeta[] = [
     sources: [
       { label: 'NASA — James Webb Space Telescope', url: 'https://science.nasa.gov/mission/webb/' },
       { label: 'STScI — Webb Space Telescope', url: 'https://webbtelescope.org/' },
+    ],
+  },
+  {
+    id: 'dart',
+    wing: 'space',
+    year: 2022,
+    kind: 'historical',
+    model: 'asteroid',
+    facet: 'unusual',
+    sources: [
+      { label: 'NASA — DART mission', url: 'https://science.nasa.gov/mission/dart/' },
+      { label: 'Thomas et al., Nature 616 (2023)', url: 'https://doi.org/10.1038/s41586-023-05805-2' },
+    ],
+  },
+  {
+    id: 'chandrayaan3',
+    wing: 'space',
+    year: 2023,
+    kind: 'historical',
+    model: 'lander',
+    sources: [
+      { label: 'ISRO — Chandrayaan-3 mission updates', url: 'https://www.isro.gov.in/Chandrayaan3.html' },
+      { label: 'Vadawale et al., Nature 633 (2024)', url: 'https://doi.org/10.1038/s41586-024-07870-7' },
     ],
   },
   { id: 'marsbase', wing: 'space', year: 2039, kind: 'fictional', model: 'marsbase', sources: [], inspiredBy: ['ingenuity', 'falcon'] },

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NOVA_GLB_URL } from '../../src/nova/config';
+import { NOVA_GLB_ASSET, NOVA_GLB_URL } from '../../src/nova/config';
 import { EMOTIONS } from '../../src/nova/emotion';
 import { clipFor, fit, FRAME, TALK_CLIP } from '../../src/nova/rig';
 
@@ -51,9 +51,9 @@ describe('NOVA GLB asset', () => {
     expect(glb.json.materials.map((m) => m.name)).toContain('Glow');
   });
 
-  it('is enabled and served from the bundled asset', () => {
-    expect(NOVA_GLB_URL).toBe('/models/nova.glb');
-    expect(existsSync(resolve(__dirname, '../../public', `.${NOVA_GLB_URL}`))).toBe(true);
+  it('is kept in the bundle but disabled until the challenges allow an external model', () => {
+    expect(NOVA_GLB_URL).toBeNull();
+    expect(existsSync(resolve(__dirname, '../../public', `.${NOVA_GLB_ASSET}`))).toBe(true);
   });
 });
 

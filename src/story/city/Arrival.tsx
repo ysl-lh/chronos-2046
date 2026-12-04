@@ -5,7 +5,8 @@ import { useGame } from '../../store/useGame';
 import { G, geo } from '../../world/materials';
 import { pillarTexture } from './paint';
 
-const START = 1.7;
+export const ARRIVAL_DELAY = 3;
+const START = ARRIVAL_DELAY;
 const GROW = 2.4;
 const END = START + GROW + 1.4;
 const SPARKS = 90;
@@ -15,10 +16,13 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function Arrival({ play, children }: { play: boolean; children: ReactNode }) {
+export function Arrival({ play, skip, children }: { play: boolean; skip: number; children: ReactNode }) {
   const reduced = useGame((s) => s.settings.reducedMotion);
   const [start] = useState(() => (play && !reduced ? 0 : END));
   const time = useRef(start);
+  useEffect(() => {
+    if (skip) time.current = END;
+  }, [skip]);
   const body = useRef<THREE.Group>(null);
   const fx = useRef<THREE.Group>(null);
   const beam = useRef<THREE.Mesh>(null);

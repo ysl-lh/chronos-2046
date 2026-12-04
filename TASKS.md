@@ -69,7 +69,7 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] Fix: context-loss overlay shown after returning from the ending
 - [x] `docs/JURY.md` compliance table against the official brief
 - [ ] « Collection insolite » (citizen science, happy accidents — Foldit, Galaxy Zoo…) with verified sources
-- [ ] Real exhibits 2022–2026 (e.g. NIF ignition, DART, R21 malaria vaccine) — needs new models and wing slots
+- [x] Real exhibits 2022–2026: R21 malaria vaccine, brain–spine interface, fusion ignition, High Seas Treaty, quantum error correction below threshold, AI weather forecasts (ECMWF AIFS), DART, Chandrayaan-3; 7 slots per wing, 8 procedural models, « unusual » / « collective success » tags, FR/EN/AR
 
 ## Phase V2 — « The Forgotten Future » (branch `v2-forgotten-future`)
 - [x] Story engine driven by data (`src/story/script.ts`, 19 beats): 2026 → 2046 → 2026 → 2006 → 2026, chronological origins
@@ -87,8 +87,10 @@ Legend: [x] done · [~] in progress · [ ] todo
 - [x] Discovery labs 2006–2026 (`src/story/lab`): one procedural scene per real discovery (Sahel dunes and the 11-country tree belt, CRISPR gene lab, Transformer attention space, solar field and village, AlphaFold protein lab); year, inventors/teams, problem, impact; one accessible HTML experiment each (plant, match the RNA guide, resolve a pronoun by attention, predict the ×9 from IRENA's −89 %, fold to the measured shape) mirrored in 3D, hints after two misses; recovering the memory is unlocked by the experiment and sends a golden fragment flying to NOVA; NOVA goes worried → curious → calm, amazed on success, joyful once remembered; gauge shows +% gains and years; link to the imagined 2046 labelled as fiction; side panel on wide screens, bottom panel on phones; FR/EN/AR, RTL, no-WebGL and keyboard paths
 - [ ] Real discoveries dated 2022–2026 in the journey (needs new, verified sources — see PROGRESS)
 - [x] NOVA GLB integration prepared: verified asset, emotion → clip mapping, Talk layered on the voice, dissolve and memory recall, desktop/portrait framing, procedural fallback (`src/nova/NovaGlb.tsx`, `rig.ts`, `tests/unit/nova.test.ts`)
-- [ ] Enable the NOVA GLB (`NOVA_GLB_URL`) once the selected challenges' rules allow an external 3D model; then update CLAUDE.md and docs/JURY.md
-- [ ] Jury panel steps and `docs/JURY.md` for the adventure
+- [ ] Re-enable the NOVA GLB (`NOVA_GLB_URL = NOVA_GLB_ASSET`) once the selected challenges' rules allow an external 3D model; then update the test, CLAUDE.md and docs/JURY.md (currently disabled)
+- [x] Jury panel steps and `docs/JURY.md` for the adventure (2006 / 2026 / 2046 shortcuts, README and jury file updated for 28 exhibits)
 - [x] One memory for the adventure and the museum: the fading timer is gone, `inspiredBy` stability drives the HUD gauge, the veils, NOVA's memory and ghost pedestals for unanchored fictional exhibits (still clickable, text never fades, setting to disable)
 - [ ] Native-speaker review of the Arabic story text
 - [x] Design pass: universal identity (no Nouakchott; real geography kept only for the Great Green Wall facts), seamless portal vortex (rotation-based swirl, light shafts, inflowing particle vortex), tunnel nebula and light-speed streaks, 2046 landmarks (twisted glass spires, sky bridges, holo-rings, beacons, hazy far skyline, floating gardens, holographic globe, sky lanes with shuttles and drones, flowering trees), per-era lab sets with sky domes and shadows (savanna, violet bio-lab, data monoliths and attention matrix, countryside with clouds, underwater caustics and protein ribbons), larger NOVA
+- [x] Screen pull-in to the exact centre of the AI ring, light flash into the 10 s tunnel; glass panels, typography and buttons for the 2006–2026 scenes; NOVA halo
+- [x] Time navigation bar 2006 · 2026 · 2046 · Museum in the adventure and the museum (FR/EN/AR, keeps memory and progress)

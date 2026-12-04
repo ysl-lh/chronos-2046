@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../audio/engine';
 import { speak, stopVoice, useVoice } from '../audio/voice';
 import { EXHIBIT_BY_ID } from '../data/exhibits';
@@ -10,16 +10,21 @@ import { Icon, KindBadge, LangSwitch, Modal } from '../ui/common';
 import { startMuseum } from '../ui/Intro';
 import { ExhibitBody } from '../ui/Panels';
 import { PledgeForm } from '../ui/Pledge';
+import { ARRIVAL_DELAY } from './city/Arrival';
 import { CityLegend } from './city/CityLegend';
 import { ERAS } from './eras';
 import { LabPanel } from './lab/LabPanel';
 import { DOCK_QUERY, isLab } from './lab/labs';
 import { useLab } from './lab/store';
-import { clampStep, lastStep, PAST_EXHIBITS, STORY, yearOf, type Question } from './script';
+import { clampStep, lastStep, PAST_EXHIBITS, PULL_MS, STORY, yearOf, type Question } from './script';
 import { novaState, remembers } from './state';
 import { useStoryText } from './text';
+import { type Destination, destinationOf, TimeNav, TRAVEL_STEP } from './TimeNav';
 
 const StageScene = lazy(() => import('./StageScene'));
+
+const TUNNEL_MS = 10000;
+const MEET_MS = 5400;
 
 type Utterance = { kind: 'line' } | { kind: 'answer'; q: Question } | { kind: 'remember'; id: string } | { kind: 'lab'; id: string };
 
@@ -37,12 +42,22 @@ function useTypewriter(text: string, active: boolean, instant: boolean) {
   return text.slice(0, n);
 }
 
-function Warp({ from, to, tint, soft, onDone }: { from: number; to: number; tint: string; soft: boolean; onDone: () => void }) {
+type WarpMode = 'hard' | 'soft' | 'through';
+
+function Warp({ from, to, tint, mode, onDone }: { from: number; to: number; tint: string; mode: WarpMode; onDone: () => void }) {
+  const soft = mode === 'soft';
   const year = useCountdown(from, to, soft ? 2300 : 1500, false);
   useEffect(() => {
-    const id = setTimeout(onDone, soft ? 3000 : 1900);
+    const id = setTimeout(onDone, soft ? 3000 : mode === 'through' ? 1800 : 1900);
     return () => clearTimeout(id);
-  }, [onDone, soft]);
+  }, [onDone, soft, mode]);
+  if (mode === 'through')
+    return (
+      <div className="anim-through pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true" data-testid="story-warp">
+        <span className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,#ffffff_0%,#cfeaff_22%,#3d8bff_55%,#050818_100%)]" />
+        <span className="anim-through-rays absolute left-1/2 top-1/2 aspect-square w-[260vmax] bg-[repeating-conic-gradient(rgba(255,255,255,0.35)_0deg_0.5deg,transparent_0.5deg_6deg,rgba(159,225,255,0.3)_6deg_6.6deg,transparent_6.6deg_11deg)] [mask-image:radial-gradient(circle,transparent_2%,black_25%,transparent_70%)]" />
+      </div>
+    );
   if (soft)
     return (
       <button
@@ -81,6 +96,30 @@ function NovaOrb({ restore }: { restore: number }) {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed start-1/2 top-[18%] -translate-x-1/2 rtl:translate-x-1/2">
       <div className="h-24 w-24 rounded-full bg-[radial-gradient(circle_at_40%_35%,#ffffff,#9fe1ff_35%,#1d5f8a_70%,transparent_72%)] shadow-[0_0_60px_rgba(63,184,255,0.6)] transition-opacity duration-700" style={{ opacity: 0.2 + 0.8 * restore }} />
+    </div>
+  );
+}
+
+function Cinematic({ text, ms, onSkip }: { text: string; ms: number; onSkip: () => void }) {
+  const st = useStoryText();
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-20 flex justify-center p-3 sm:p-6" data-testid="story-cinematic">
+      <div className="anim-fade-up flex w-full max-w-xl flex-col gap-3 rounded-2xl border border-white/10 bg-black/45 px-4 py-3 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md">
+        <p className="text-center text-sm italic leading-relaxed text-white/90 sm:text-base" aria-live="polite">
+          {text}
+        </p>
+        <div className="flex items-center gap-3">
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+            <div key={text} className="anim-fill h-full rounded-full bg-gradient-to-r from-holo to-gold-light" style={{ animationDuration: `${ms}ms` }} />
+          </div>
+          <button className="btn-ghost flex min-h-[44px] items-center gap-2 rounded-full !px-4 text-sm" onClick={onSkip} autoFocus data-testid="story-skip-anim">
+            {st.ui.skipAnim}
+            <span className="inline-block rtl:rotate-180" aria-hidden="true">
+              ⏭
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -145,9 +184,15 @@ export function StoryScreen() {
   const voice = useVoice();
   const [utter, setUtter] = useState<Utterance>({ kind: 'line' });
   const [asked, setAsked] = useState<Question[]>([]);
-  const [warp, setWarp] = useState<{ from: number; to: number; tint: string; soft: boolean; key: number } | null>(null);
+  const [warp, setWarp] = useState<{ from: number; to: number; tint: string; mode: WarpMode; key: number } | null>(null);
   const [details, setDetails] = useState(false);
   const [from, setFrom] = useState(yearOf(step));
+  const [pull, setPull] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [met, setMet] = useState(true);
+  const [skips, setSkips] = useState(0);
+  const pullTimer = useRef<ReturnType<typeof setTimeout>>();
+  const cue = useMemo(() => ({ pull, skip: skips, met }), [pull, skips, met]);
   const primary = useRef<HTMLButtonElement>(null);
   const advance = useCallback(() => primary.current?.click(), []);
 
@@ -163,6 +208,8 @@ export function StoryScreen() {
   const wasDone = useRef(labDone);
   const wide = useMedia(DOCK_QUERY);
   const dock = wide && !!lab;
+  const tunnel = beat.id === 'portal';
+  const past = beat.era === 'past';
 
   const titles = (ids: string[]) => ids.map((id) => content.exhibits[id].title).join(', ');
   const text =
@@ -181,10 +228,16 @@ export function StoryScreen() {
   const shown = useTypewriter(text, beat.special === 'prompt' && utter.kind === 'line', reduced);
 
   useEffect(() => {
-    if (speaker === 'child') return;
+    if (speaker === 'child' || held) return;
     speak(text, lang, speaker === 'narrator' ? 1 : 1.3);
-  }, [text, lang, speaker, voiceOn]);
-  useEffect(() => () => stopVoice(), []);
+  }, [text, lang, speaker, voiceOn, held]);
+  useEffect(
+    () => () => {
+      stopVoice();
+      clearTimeout(pullTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     setUtter({ kind: 'line' });
@@ -207,18 +260,57 @@ export function StoryScreen() {
       const b = yearOf(next);
       if (STORY[next].era !== beat.era && (a !== b || beat.era === 'portal') && !reduced) {
         const soft = beat.id === 'fading' && STORY[next].id === 'rewind';
-        setWarp({ from: a, to: b, tint: ERAS[STORY[next].era].light, soft, key: Date.now() });
+        setWarp({ from: a, to: b, tint: ERAS[STORY[next].era].light, mode: soft ? 'soft' : beat.special === 'prompt' && next === step + 1 ? 'through' : 'hard', key: Date.now() });
         sfx(soft ? 'memory' : 'portal');
       } else sfx('click');
+      const arrive = beat.id === 'portal' && STORY[next].id === 'meet' && !reduced;
+      clearTimeout(pullTimer.current);
+      setPull(false);
+      setHeld(arrive);
+      setMet(!arrive);
+      setSkips(0);
       setFrom(a);
       setUtter({ kind: 'line' });
       setAsked([]);
       useGame.getState().setStoryStep(next);
     },
-    [step, beat.era, beat.id, reduced],
+    [step, beat.era, beat.id, beat.special, reduced],
   );
 
   const endWarp = useCallback(() => setWarp(null), []);
+  const travel = useCallback((dest: Destination) => (dest === 'museum' ? startMuseum('guided') : goTo(TRAVEL_STEP[dest])), [goTo]);
+  const back = useCallback(() => goTo(step - (beat.id === 'meet' ? 2 : 1)), [goTo, step, beat.id]);
+
+  const leave = () => {
+    if (reduced) return goTo(step + 1);
+    if (pull) return;
+    setPull(true);
+    sfx('open');
+    pullTimer.current = setTimeout(() => goTo(step + 1), PULL_MS);
+  };
+
+  const skipAnim = useCallback(() => {
+    if (tunnel) return goTo(step + 1);
+    setHeld(false);
+    setMet(true);
+    setSkips((n) => n + 1);
+  }, [tunnel, goTo, step]);
+
+  useEffect(() => {
+    if (!tunnel) return;
+    const id = setTimeout(() => goTo(step + 1), TUNNEL_MS);
+    return () => clearTimeout(id);
+  }, [tunnel, goTo, step]);
+
+  useEffect(() => {
+    if (!held) return;
+    const a = setTimeout(() => setMet(true), ARRIVAL_DELAY * 1000);
+    const b = setTimeout(() => setHeld(false), MEET_MS);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [held]);
 
   const discover = () => {
     if (!beat.exhibit) return;
@@ -240,17 +332,20 @@ export function StoryScreen() {
       const rtl = document.documentElement.dir === 'rtl';
       const fwd = e.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
       const bwd = e.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
-      if (fwd && beat.special !== 'finale') {
+      if (fwd && (tunnel || held)) {
+        e.preventDefault();
+        skipAnim();
+      } else if (fwd && beat.special !== 'finale') {
         e.preventDefault();
         primary.current?.click();
-      } else if (bwd && step > 0) {
+      } else if (bwd && step > 0 && !tunnel) {
         e.preventDefault();
-        goTo(step - 1);
+        back();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [beat.special, details, goTo, step, warp]);
+  }, [beat.special, details, back, skipAnim, step, warp, tunnel, held]);
 
   const needsDiscovery = !!beat.discover && !found;
   const locked = needsDiscovery && !!lab && !labDone;
@@ -262,7 +357,7 @@ export function StoryScreen() {
       {webgl ? (
         <div className={`fixed inset-0 transition-[filter] ${beat.era === 'faded' ? `saturate-[.25] ${reduced ? 'duration-1000' : 'duration-[9000ms] ease-in'}` : 'duration-1000'}`}>
           <Suspense fallback={null}>
-            <StageScene era={beat.era} onScreen={advance} />
+            <StageScene era={beat.era} onScreen={advance} cue={cue} />
           </Suspense>
         </div>
       ) : (
@@ -310,22 +405,29 @@ export function StoryScreen() {
         </div>
       </header>
 
-      {nova.visible && nova.restore < 1 && (
+      <div className="pointer-events-none relative z-10 flex justify-center px-2 pb-1 lg:absolute lg:inset-x-0 lg:top-5 lg:px-0">
+        <TimeNav current={destinationOf(beat)} onTravel={travel} />
+      </div>
+
+      {nova.visible && nova.restore < 1 && !held && (
         <div className="relative z-10 flex justify-center px-4 sm:justify-start sm:px-5">
           <MemoryGauge restore={nova.restore} discovered={discovered} />
         </div>
       )}
 
-      <main className={dock ? 'fixed bottom-5 end-5 top-28 z-20 flex w-[min(460px,38vw)] items-end' : 'fixed inset-x-0 bottom-0 z-20 flex justify-center p-2 sm:p-5'}>
+      {(tunnel || held) && <Cinematic text={tunnel ? st.lines.portal : st.ui.arriving} ms={tunnel ? TUNNEL_MS : MEET_MS} onSkip={skipAnim} />}
+
+      <main className={dock ? 'fixed bottom-5 end-5 top-28 z-20 flex w-[min(460px,38vw)] items-end' : 'fixed inset-x-0 bottom-0 z-20 flex justify-center p-2 sm:p-5'} style={tunnel || held ? { display: 'none' } : pull ? { opacity: 0, pointerEvents: 'none', transition: 'opacity 0.6s ease' } : undefined}>
         <section
           key={beat.id}
-          className={`anim-fade-up hud-panel corner-frame flex ${dock ? 'max-h-full' : 'max-h-[58vh]'} w-full min-w-0 max-w-3xl flex-col bg-gradient-to-b from-[#0c1020]/85 to-obsidian/90 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)]`}
+          className={`${past ? 'anim-panel-in' : 'anim-fade-up'} flex ${dock ? 'max-h-full' : past ? 'max-h-[52vh]' : 'max-h-[58vh]'} w-full min-w-0 flex-col ${past ? 'glass-panel max-w-2xl rounded-3xl' : 'hud-panel corner-frame max-w-3xl bg-gradient-to-b from-[#0c1020]/85 to-obsidian/90 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)]'}`}
           aria-labelledby="story-speaker"
           data-dock={dock}
         >
-          <div className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 [scrollbar-width:thin] sm:px-6 sm:py-5" data-testid="story-panel">
+          <div className={`min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin] ${past ? 'px-4 py-3 sm:px-5 sm:py-4' : 'px-4 py-4 sm:px-6 sm:py-5'}`} data-testid="story-panel">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="story-speaker" className={`font-mono text-[11px] uppercase tracking-[0.25em] ${speaker === 'nova' ? 'text-holo-light' : speaker === 'child' ? 'text-gold-light' : 'text-white/60'}`}>
+            <h2 id="story-speaker" className={`flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.25em] ${speaker === 'nova' ? 'text-holo-light' : speaker === 'child' ? 'text-gold-light' : 'text-white/60'}`}>
+              {past && speaker === 'nova' && <span className="h-1.5 w-1.5 rounded-full bg-holo-light shadow-[0_0_10px_2px_rgba(159,225,255,0.7)]" aria-hidden="true" />}
               {speaker === 'nova' && voice.speaking ? '◉ ' : ''}
               {beat.special === 'prompt' && utter.kind === 'line' ? st.ui.promptLabel : st.speakers[speaker]}
             </h2>
@@ -334,7 +436,20 @@ export function StoryScreen() {
             </span>
           </div>
 
-          {meta && exhibitText && (
+          {past && meta && exhibitText && (
+            <div className="mb-3 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-white/[0.07] to-white/[0.02] p-2.5 ring-1 ring-white/10" data-testid="story-exhibit">
+              <span className="shrink-0 rounded-lg bg-gold/15 px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-gold-light ring-1 ring-gold/40" dir="ltr">
+                {meta.year}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate font-display text-base leading-tight text-white sm:text-lg">{exhibitText.title}</h3>
+                <p className="truncate text-xs text-white/55">{exhibitText.subtitle}</p>
+              </div>
+              <KindBadge kind={meta.kind} />
+            </div>
+          )}
+
+          {!past && meta && exhibitText && (
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 pb-3" data-testid="story-exhibit">
               <h3 className="font-display text-lg text-gold-light sm:text-xl">{exhibitText.title}</h3>
               <span className="font-mono text-xs text-white/60" dir="ltr">
@@ -346,7 +461,7 @@ export function StoryScreen() {
           )}
 
           <p
-            className={`min-h-[3rem] break-words text-[15px] leading-relaxed sm:text-lg ${beat.special === 'prompt' && utter.kind === 'line' ? 'border border-gold/30 bg-black/40 px-3 py-2 font-mono text-gold-light' : speaker === 'narrator' ? 'italic text-white/90' : 'text-white'} ${beat.era === 'faded' && utter.kind === 'line' ? 'anim-glitch' : ''}`}
+            className={`min-h-[3rem] break-words text-[15px] leading-relaxed ${past ? 'font-light leading-[1.7] tracking-[0.01em] sm:text-[17px]' : 'sm:text-lg'} ${beat.special === 'prompt' && utter.kind === 'line' ? 'border border-gold/30 bg-black/40 px-3 py-2 font-mono text-gold-light' : speaker === 'narrator' ? 'italic text-white/90' : 'text-white'} ${beat.era === 'faded' && utter.kind === 'line' ? 'anim-glitch' : ''}`}
             aria-live="polite"
             data-testid="story-text"
           >
@@ -379,7 +494,7 @@ export function StoryScreen() {
                 {beat.questions.map((q) => (
                   <li key={q}>
                     <button
-                      className={`min-h-[44px] rounded-full border px-4 py-2 text-sm transition-colors ${utter.kind === 'answer' && utter.q === q ? 'border-holo bg-holo/20 text-white' : asked.includes(q) ? 'border-white/15 text-white/55' : 'border-holo/50 text-holo-light hover:bg-holo/10'}`}
+                      className={`min-h-[44px] rounded-full border ${past ? 'bg-white/[0.03] px-3.5 py-1.5 text-[13px] backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-px' : 'px-4 py-2 text-sm transition-colors'} ${utter.kind === 'answer' && utter.q === q ? 'border-holo bg-holo/20 text-white' : asked.includes(q) ? 'border-white/15 text-white/55' : 'border-holo/50 text-holo-light hover:bg-holo/10'}`}
                       onClick={() => ask(q)}
                       data-testid={`story-q-${q}`}
                     >
@@ -404,9 +519,9 @@ export function StoryScreen() {
             </p>
           )}
 
-          <nav className="mt-5 flex flex-wrap items-center gap-2" aria-label={st.ui.next}>
+          <nav className={`mt-5 flex flex-wrap items-center gap-2 ${past ? 'nav-glass' : ''}`} aria-label={st.ui.next}>
             {step > 0 && (
-              <button className="btn-ghost flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 max-sm:!px-0" onClick={() => goTo(step - 1)} aria-label={st.ui.back} data-testid="story-back">
+              <button className="btn-ghost flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 max-sm:!px-0" onClick={back} aria-label={st.ui.back} data-testid="story-back">
                 <Icon name="prev" className="h-4 w-4 rtl:rotate-180" />
                 <span className="max-sm:hidden">{st.ui.back}</span>
               </button>
@@ -440,8 +555,8 @@ export function StoryScreen() {
               <button
                 ref={primary}
                 className="btn-gold min-h-[48px] bg-gold/10 shadow-[0_0_28px_-6px_rgba(243,207,122,0.55)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none max-sm:px-4 max-sm:tracking-[0.2em]"
-                onClick={needsDiscovery ? discover : () => goTo(step + 1)}
-                disabled={locked}
+                onClick={needsDiscovery ? discover : beat.special === 'prompt' ? leave : () => goTo(step + 1)}
+                disabled={locked || pull}
                 aria-describedby={locked ? 'story-locked' : undefined}
                 data-testid={needsDiscovery ? 'story-discover' : 'story-next'}
                 autoFocus
@@ -459,7 +574,7 @@ export function StoryScreen() {
         </section>
       </main>
 
-      {warp && <Warp key={warp.key} from={warp.from} to={warp.to} tint={warp.tint} soft={warp.soft} onDone={endWarp} />}
+      {warp && <Warp key={warp.key} from={warp.from} to={warp.to} tint={warp.tint} mode={warp.mode} onDone={endWarp} />}
       {details && beat.exhibit && exhibitText && (
         <Modal title={exhibitText.title} label={exhibitText.subtitle} onClose={() => setDetails(false)} testId="story-details-panel">
           <ExhibitBody id={beat.exhibit} expanded />

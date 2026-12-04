@@ -6,6 +6,7 @@ import type { BeatId } from '../script';
 import { FOCUS, SUN_DIR } from './data';
 import { Greenery } from './Greenery';
 import { Holograms } from './Holograms';
+import { Life } from './Life';
 import { Skyline } from './Skyline';
 import { Sky } from './Sky';
 import { Spires } from './Spires';
@@ -46,6 +47,7 @@ export function City2046({ beat }: { beat: BeatId }) {
       <Sky density={density} />
       <Greenery density={density} />
       <Transit />
+      <Life />
       <Holograms focus={FOCUS[beat] ?? null} />
     </group>
   );

@@ -142,11 +142,13 @@ export function buildWalls(rooms: Room[] = ROOMS): (Rect & { room: Room['id']; s
 export const WALLS = buildWalls();
 
 const SLOTS: [number, number][] = [
-  [-8.5, 6],
-  [-8.5, 15.5],
-  [0, 21.5],
-  [8.5, 15.5],
-  [8.5, 6],
+  [-9, 4.5],
+  [-9, 11],
+  [-9, 17.5],
+  [0, 22.5],
+  [9, 17.5],
+  [9, 11],
+  [9, 4.5],
 ];
 
 export const QUIZ_SLOT: [number, number] = [0, 11];

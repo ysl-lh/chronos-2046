@@ -59,6 +59,8 @@ export const STORY: Beat[] = [
 export const FUTURE_EXHIBITS = STORY.filter((b) => b.exhibit && !b.discover).map((b) => b.exhibit!);
 export const PAST_EXHIBITS = STORY.filter((b) => b.discover).map((b) => b.exhibit!);
 
+export const PULL_MS = 3400;
+
 export const lastStep = STORY.length - 1;
 export const clampStep = (n: number) => Math.max(0, Math.min(lastStep, Math.floor(n)));
 

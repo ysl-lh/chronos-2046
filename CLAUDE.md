@@ -4,7 +4,7 @@ Solo entry for La Nuit de l'Info 2026. An explorable, fully procedural 3D museum
 Story: a visitor is pulled from 2026 to 2046 by a mysterious AI; on the way back their memories fade, and they recover them by discovering exhibits.
 
 ## Hard requirements
-- No Blender, no external 3D models (GLTF/GLB/FBX/OBJ). All geometry, materials and textures are generated in code.
+- No Blender, no external 3D models (GLTF/GLB/FBX/OBJ) loaded at runtime. All geometry, materials and textures are generated in code. Exception kept dormant: the team's NOVA model (`public/models/nova.glb`, `src/nova/NovaGlb.tsx`) stays in the repo but disabled (`NOVA_GLB_URL = null`) until the challenges' rules allow it; do not delete it.
 - Historical exhibits (2006–2026) must be accurate and sourced (`src/data/exhibits.ts`). Future exhibits (2027–2046) are labelled `fictional` and the UI must show that clearly.
 - Static frontend only (Vercel). No backend, no API keys, no credentials, no personal data.
 - Educational content and accessibility features are never gated behind gameplay.
@@ -24,7 +24,7 @@ Node 18 is the local runtime, which is why Vite 6 (not 7) is used.
 - `src/shaders` — portal and hologram GLSL.
 - `src/scenes` — `IntroScene` (landing portal) and `MuseumScene` (lazy-loaded).
 - `src/story` — V2 adventure: `script.ts` (beats, data only), `state.ts` (NOVA memory/emotion, pure), `eras.ts`, `text/` (FR/EN/AR), `StoryScreen` (HTML UI) and `StageScene` (one lazy canvas).
-- `src/nova` — NOVA: `emotion.ts` (render-agnostic), `NovaPlaceholder` (procedural), `NovaGlb` (lazy, enabled by `config.ts`), `Nova` (picks the renderer, falls back to the placeholder).
+- `src/nova` — NOVA: `emotion.ts` (render-agnostic), `NovaPlaceholder` (procedural), `NovaGlb` (lazy, disabled in `config.ts` until allowed), `Nova` (picks the renderer, falls back to the placeholder).
 - `src/ui` — welcome (`Intro`), HUD + nav bar, tour card, map, onboarding, jury panel, Sahel simulator, panels, accessible HTML museum, ending.
 - `src/hooks`, `src/utils`, `src/fonts.ts` — media-query hook, distance-culling hook, self-hosted font loading.
 - Defaults: French; progress/settings in `localStorage`; jury mode (`?jury`) never persists its progress (see `useGame` `partialize`).

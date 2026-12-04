@@ -13,13 +13,21 @@ const FORE = 0.2;
 const THIGH = 0.33;
 const SHIN = 0.48;
 
-function useLook() {
+export type Outfit = 'home' | 'future';
+export type Pose = 'sit' | 'stand';
+
+function useLook(outfit: Outfit) {
   return useMemo(() => {
+    const future = outfit === 'future';
     const skin = new THREE.MeshPhysicalMaterial({ color: '#6e3f26', roughness: 0.6, sheen: 0.15, sheenColor: new THREE.Color('#ffb48a'), sheenRoughness: 0.8 });
-    const robe = new THREE.MeshPhysicalMaterial({ color: '#1f5aa6', roughness: 0.9, sheen: 0.25, sheenColor: new THREE.Color('#8fc4ff'), sheenRoughness: 0.7 });
-    const sarouel = new THREE.MeshPhysicalMaterial({ color: '#d9d0bf', roughness: 0.9, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') });
+    const robe = future
+      ? new THREE.MeshPhysicalMaterial({ color: '#e9eef5', roughness: 0.35, metalness: 0.15, clearcoat: 0.6, sheen: 0.5, sheenColor: new THREE.Color('#9fe1ff') })
+      : new THREE.MeshPhysicalMaterial({ color: '#1f5aa6', roughness: 0.9, sheen: 0.25, sheenColor: new THREE.Color('#8fc4ff'), sheenRoughness: 0.7 });
+    const sarouel = future
+      ? new THREE.MeshPhysicalMaterial({ color: '#1c2436', roughness: 0.5, metalness: 0.3, sheen: 0.4, sheenColor: new THREE.Color('#7fd4ff') })
+      : new THREE.MeshPhysicalMaterial({ color: '#d9d0bf', roughness: 0.9, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') });
     return { skin, robe, sarouel };
-  }, []);
+  }, [outfit]);
 }
 
 const capsule = (r: number, len: number) => geo(`child:cap:${r}:${len}`, () => new THREE.CapsuleGeometry(r, len, 6, 14));
@@ -47,19 +55,24 @@ interface Arm {
   hand: THREE.Group | null;
 }
 
-function Limbs({ side, skin, robe, sarouel }: { side: 1 | -1; skin: THREE.Material; robe: THREE.Material; sarouel: THREE.Material }) {
+const HIP = { sit: 0.6, stand: 0.8 } as const;
+
+function Limbs({ side, pose, skin, robe, sarouel, shoe }: { side: 1 | -1; pose: Pose; skin: THREE.Material; robe: THREE.Material; sarouel: THREE.Material; shoe: THREE.Material }) {
   const thigh = useRef<THREE.Mesh>(null);
   const shin = useRef<THREE.Mesh>(null);
+  const stand = pose === 'stand';
+  const fx = side * (stand ? 0.095 : 0.11);
+  const fz = stand ? -0.03 : -0.47;
   const v = useMemo(
     () => ({
-      hip: new THREE.Vector3(side * 0.075, 0.6, 0),
+      hip: new THREE.Vector3(side * 0.075, HIP[pose], 0),
       knee: new THREE.Vector3(),
-      foot: new THREE.Vector3(side * 0.11, 0.07, -0.44),
-      pole: new THREE.Vector3(0, 1, -1),
+      foot: pose === 'stand' ? new THREE.Vector3(side * 0.095, 0.07, 0) : new THREE.Vector3(side * 0.11, 0.07, -0.44),
+      pole: pose === 'stand' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, -1),
       d: new THREE.Vector3(),
       t: new THREE.Vector3(),
     }),
-    [side],
+    [side, pose],
   );
   useEffect(() => {
     const foot = v.foot.clone();
@@ -71,8 +84,8 @@ function Limbs({ side, skin, robe, sarouel }: { side: 1 | -1; skin: THREE.Materi
     <group>
       <mesh ref={thigh} geometry={capsule(0.062, THIGH)} material={robe} castShadow receiveShadow />
       <mesh ref={shin} geometry={capsule(0.045, SHIN)} material={sarouel} castShadow receiveShadow />
-      <mesh geometry={G.sphere(12)} material={skin} position={[side * 0.11, 0.05, -0.47]} scale={[0.035, 0.03, 0.05]} castShadow />
-      <RoundedBox args={[0.085, 0.022, 0.17]} radius={0.01} position={[side * 0.11, 0.012, -0.47]} material={mat.standard('#5a3420', 0.7, 0)} castShadow />
+      <mesh geometry={G.sphere(12)} material={skin} position={[fx, 0.05, fz]} scale={[0.035, 0.03, 0.05]} castShadow />
+      <RoundedBox args={[0.085, 0.022, 0.17]} radius={0.01} position={[fx, 0.012, fz]} material={shoe} castShadow />
     </group>
   );
 }
@@ -113,7 +126,7 @@ function Hair({ material }: { material: THREE.Material }) {
   );
 }
 
-function Head({ skin }: { skin: THREE.Material }) {
+function Head({ skin, visor }: { skin: THREE.Material; visor: boolean }) {
   const hair = mat.standard('#1b120d', 1, 0);
   const iris = mat.standard('#1a0f0a', 0.2, 0);
   const glint = mat.glow('#9fe1ff', 2);
@@ -130,13 +143,29 @@ function Head({ skin }: { skin: THREE.Material }) {
         </group>
       ))}
       <Hair material={hair} />
+      {visor && (
+        <>
+          <mesh geometry={G.torus(0.04, 48)} material={mat.glow('#7fd4ff', 1.6)} position={[0, 0.03, 0]} rotation-x={Math.PI / 2} scale={[0.118, 0.116, 0.4]} />
+          <mesh geometry={G.box()} material={mat.translucent('#7fd4ff', 0.45)} position={[0, 0.02, -0.106]} scale={[0.15, 0.032, 0.008]} />
+        </>
+      )}
     </group>
   );
 }
 
-export function Child({ position, awake }: { position: V3; awake: boolean }) {
+interface ChildProps {
+  position?: V3;
+  awake?: boolean;
+  outfit?: Outfit;
+  pose?: Pose;
+}
+
+export function Child({ position = [0, 0, 0], awake = true, outfit = 'home', pose = 'sit' }: ChildProps) {
   const m = useMotion();
-  const { skin, robe, sarouel } = useLook();
+  const { skin, robe, sarouel } = useLook(outfit);
+  const stand = pose === 'stand';
+  const hip = HIP[pose];
+  const future = outfit === 'future';
   const torso = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const arms = useRef<Record<'l' | 'r', Arm>>({ l: { upper: null, fore: null, hand: null }, r: { upper: null, fore: null, hand: null } });
@@ -169,12 +198,15 @@ export function Child({ position, awake }: { position: V3; awake: boolean }) {
     const breath = Math.sin(t * 1.7);
     const tr = torso.current;
     if (!tr) return;
-    tr.rotation.x = -0.2 + w * 0.12 + breath * 0.012;
-    tr.rotation.y = Math.sin(t * 0.3) * 0.03;
+    tr.rotation.x = stand ? 0.02 + breath * 0.01 : -0.2 + w * 0.12 + breath * 0.012;
+    tr.rotation.y = Math.sin(t * 0.3) * (stand ? 0.12 : 0.03);
     tr.scale.set(1 + breath * 0.012, 1 + breath * 0.008, 1 + breath * 0.016);
     tr.updateMatrix();
     const glance = THREE.MathUtils.smoothstep(Math.sin(t * 0.45), 0.75, 0.95) * (1 - w);
-    if (head.current) {
+    const point = stand ? THREE.MathUtils.smoothstep(Math.sin(t * 0.5 - 1), 0.2, 0.7) : 0;
+    if (head.current && stand) {
+      head.current.rotation.set(-0.2 - point * 0.25 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.4) * 0.55, Math.sin(t * 0.3) * 0.05);
+    } else if (head.current) {
       head.current.rotation.set(0.06 - glance * 0.32 + w * 0.12 + Math.sin(t * 0.8) * 0.02, Math.sin(t * 0.37) * 0.1 * (1 - w) + w * 0.06, Math.sin(t * 0.23) * 0.05 + w * 0.08);
     }
     for (const [key, s] of [
@@ -184,19 +216,27 @@ export function Child({ position, awake }: { position: V3; awake: boolean }) {
       const arm = arms.current[key];
       const tap = Math.max(0, Math.sin(t * (11 + s) + (s > 0 ? 1.7 : 0))) * (1 - w);
       v.shoulder.set(s * 0.135, 0.31, 0.005).applyMatrix4(tr.matrix);
-      v.shoulder.y += 0.6;
-      v.hand.set(0.035 + s * 0.11 + Math.sin(t * 1.3 + s) * 0.02 * (1 - w), 0.815 + tap * 0.014 + w * 0.05, -0.43 + w * 0.06);
-      v.pole.set(s, -1.2, 0.4);
+      v.shoulder.y += hip;
+      if (stand) {
+        const up = s > 0 ? point : 0;
+        v.hand.set(s * 0.2, hip - 0.04 + Math.sin(t * 1.1 + s) * 0.01, -0.03 + Math.sin(t * 0.9 + s) * 0.02);
+        v.hand.lerp(v.t.set(s * 0.24, hip + 0.62, -0.3), up);
+        v.pole.set(s, -0.3, 1);
+      } else {
+        v.hand.set(0.035 + s * 0.11 + Math.sin(t * 1.3 + s) * 0.02 * (1 - w), 0.815 + tap * 0.014 + w * 0.05, -0.43 + w * 0.06);
+        v.pole.set(s, -1.2, 0.4);
+      }
       solve(v.shoulder, v.hand, UPPER, FORE, v.pole, v.elbow, v.t);
       place(arm.upper, v.shoulder, v.elbow, v.d);
       place(arm.fore, v.elbow, v.hand, v.d);
       if (arm.hand) {
         arm.hand.position.copy(v.hand);
-        arm.hand.rotation.set(-0.1 - tap * 0.15 + w * 0.3, -s * 0.15, s * 0.2);
+        arm.hand.rotation.set(stand ? 1.4 : -0.1 - tap * 0.15 + w * 0.3, -s * 0.15, s * 0.2);
       }
     }
   });
-  const gold = mat.gold();
+  const gold = future ? mat.glow('#7fd4ff', 1.5) : mat.gold();
+  const shoe = future ? mat.standard('#eef3f8', 0.3, 0.2) : mat.standard('#5a3420', 0.7, 0);
   const collar = geo('child:collar', () => new THREE.TorusGeometry(0.058, 0.008, 8, 32));
   const body = geo('child:robe', () => {
     const pts = [
@@ -213,21 +253,22 @@ export function Child({ position, awake }: { position: V3; awake: boolean }) {
   });
   return (
     <group position={position}>
-      <group position={[0, 0.6, 0]}>
+      <group position={[0, hip, 0]}>
         <group ref={torso}>
           <mesh geometry={body} material={robe} scale={[1, 1, 0.78]} castShadow receiveShadow />
           <mesh geometry={collar} material={gold} position={[0, 0.375, 0]} rotation-x={Math.PI / 2} scale={[1, 0.85, 1]} />
           <mesh geometry={G.box()} material={gold} position={[0, 0.25, 0.122]} scale={[0.014, 0.18, 0.006]} rotation-x={0.25} />
           <mesh geometry={G.box()} material={gold} position={[-0.06, 0.25, -0.128]} scale={[0.05, 0.06, 0.005]} rotation-x={-0.2} />
+          {future && <mesh geometry={G.torus(0.04, 48)} material={gold} position={[0, 0.02, 0]} rotation-x={Math.PI / 2} scale={[0.165, 0.13, 0.3]} />}
           <mesh geometry={G.cylinder(16)} material={skin} position={[0, 0.41, 0]} scale={[0.04, 0.07, 0.04]} />
           <group ref={head} position={[0, 0.5, -0.01]}>
-            <Head skin={skin} />
+            <Head skin={skin} visor={future} />
           </group>
         </group>
       </group>
-      <mesh geometry={G.sphere(20)} material={robe} position={[0, 0.62, -0.14]} scale={[0.19, 0.06, 0.22]} castShadow receiveShadow />
-      <Limbs side={-1} skin={skin} robe={robe} sarouel={sarouel} />
-      <Limbs side={1} skin={skin} robe={robe} sarouel={sarouel} />
+      {!stand && <mesh geometry={G.sphere(20)} material={robe} position={[0, 0.62, -0.14]} scale={[0.19, 0.06, 0.22]} castShadow receiveShadow />}
+      <Limbs side={-1} pose={pose} skin={skin} robe={robe} sarouel={sarouel} shoe={shoe} />
+      <Limbs side={1} pose={pose} skin={skin} robe={robe} sarouel={sarouel} shoe={shoe} />
       {(['l', 'r'] as const).map((k) => (
         <group key={k}>
           <mesh

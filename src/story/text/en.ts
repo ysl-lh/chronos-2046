@@ -10,6 +10,8 @@ export const en: StoryText = {
     discover: 'Discover',
     replay: 'Listen again',
     skip: 'Go to the museum',
+    skipAnim: 'Skip animation',
+    arriving: 'Arriving in 2046…',
     home: 'Home',
     voiceOn: 'Turn NOVA’s voice on',
     voiceOff: 'Turn NOVA’s voice off',
@@ -27,6 +29,7 @@ export const en: StoryText = {
     fictionAnswer: 'No, this is an imagined future: it does not exist yet. But it is inspired by real discoveries: {list}.',
     rememberLine: 'I remember… {list}! Thank you!',
     kind: { story: 'Story', real: 'Real · sourced', fiction: 'Fiction', between: 'Time travel' },
+    timeNav: { label: 'Time travel', past: 'Past', present: 'Present', future: 'Future', museum: 'Museum' },
   },
   speakers: { narrator: 'Story', nova: 'NOVA', child: 'You' },
   eras: {
@@ -81,7 +84,7 @@ export const en: StoryText = {
   city: {
     fields: { medicine: 'Medicine', science: 'Science', environment: 'Environment', technology: 'Technology' },
     describe:
-      'Around you, a universal city of 2046 — an imagined world: glass and pale stone towers covered in gardens, sky bridges, solar fields and a solar tower, a solar desalination plant by the ocean, a drinking-water canal, a maglev train, quiet shuttles and drones. Four holograms separate real, sourced achievements from fictional projections.',
+      'Around you, a universal city of 2046 — an imagined world: glass and pale stone towers covered in gardens, sky bridges, solar fields and a solar tower, a solar desalination plant by the ocean, a drinking-water canal, a maglev train, quiet shuttles and drones. Flying cars, walking robots and holographic beacons are fictional technologies. Four holograms separate real, sourced achievements from fictional projections.',
   },
   lab: {
     who: 'Who?',

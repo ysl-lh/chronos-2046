@@ -1,16 +1,25 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useMotion } from '../../exhibits/models';
 import { aiFragment, aiVertex } from '../../shaders/ai';
 import { G, geo, mat } from '../../world/materials';
+import { PULL_MS } from '../script';
 import { Child } from './Child';
 import { paint, paintCity, paintCode, paintDunes, paintHalo, paintBeam, paintKeys, paintRug, paintSpace, paintWood } from './paint';
 
 type V3 = [number, number, number];
 
 const ease = (dt: number, speed = 2) => 1 - Math.exp(-dt * speed);
+
+const AI_MONITOR: V3 = [-0.62, 0.76, -2.72];
+const AI_YAW = 0.1;
+const AI_SIZE = { w: 0.98, h: 0.55 };
+
+export const RING = new THREE.Vector3(0, 0.17 + AI_SIZE.h * 0.56, 0.046).applyEuler(new THREE.Euler(0, AI_YAW, 0)).add(new THREE.Vector3(...AI_MONITOR));
+
+export const pullState = { k: 0 };
 
 interface Shot {
   pos: V3;
@@ -77,6 +86,8 @@ function useRoom() {
       dunes: new THREE.MeshStandardMaterial({ map: tex.dunes, roughness: 0.7 }),
       screenHalo: halo('#2a7dff', 0.55),
       lampHalo: halo('#ffb060', 0.5),
+      flare: halo('#cfeaff', 0),
+      glow: halo('#8fd0ff', 0),
       blob: new THREE.MeshBasicMaterial({ map: tex.halo, color: '#000000', transparent: true, opacity: 0.6, depthWrite: false }),
       ai: new THREE.ShaderMaterial({
         uniforms: {
@@ -84,6 +95,7 @@ function useRoom() {
           uAwake: { value: 0 },
           uAspect: { value: 1.78 },
           uHover: { value: 0 },
+          uPull: { value: 0 },
         },
         vertexShader: aiVertex,
         fragmentShader: aiFragment,
@@ -210,15 +222,24 @@ function AiScreen({ room, awake, onScreen }: { room: Room; awake: boolean; onScr
   );
   const light = useRef<THREE.PointLight>(null);
   const halo = useRef<THREE.Mesh>(null);
+  const flare = useRef<THREE.Mesh>(null);
   useFrame(({ clock }, dt) => {
     const u = room.materials.ai.uniforms;
+    const pull = pullState.k;
     u.uTime.value = clock.elapsedTime * m;
     u.uAwake.value += ((awake ? 1 : 0) - u.uAwake.value) * ease(dt, 1.2);
     u.uHover.value += ((hover.current ? 1 : 0) - u.uHover.value) * ease(dt, 6);
+    u.uPull.value = pull;
     const k = u.uAwake.value + u.uHover.value * 0.4;
-    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * m * (2 + k * 5));
-    if (light.current) light.current.intensity = 2.2 + k * 3 + pulse * (0.6 + k);
-    if (halo.current) halo.current.scale.setScalar(1 + k * 0.25 + pulse * 0.05);
+    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * m * (2 + k * 5 + pull * 10));
+    if (light.current) light.current.intensity = 2.2 + k * 3 + pulse * (0.6 + k) + pull * pull * 14;
+    if (halo.current) halo.current.scale.setScalar(1 + k * 0.25 + pulse * 0.05 + pull * 0.8);
+    if (flare.current) {
+      flare.current.visible = pull > 0;
+      flare.current.scale.setScalar(0.25 + pull * pull * 1.8 + pulse * 0.06 * pull);
+      flare.current.rotation.z = clock.elapsedTime * 2 * m;
+    }
+    room.materials.flare.opacity = Math.min(1, pull * pull * 1.3);
     room.tex.code.offset.y += dt * 0.04 * m;
   });
   return (
@@ -238,8 +259,9 @@ function AiScreen({ room, awake, onScreen }: { room: Room; awake: boolean; onScr
           document.body.style.cursor = '';
         }}
       >
-        <Monitor p={[-0.62, 0.76, -2.72]} ry={0.1} w={0.98} h={0.55} screen={room.materials.ai} />
+        <Monitor p={AI_MONITOR} ry={AI_YAW} w={AI_SIZE.w} h={AI_SIZE.h} screen={room.materials.ai} />
       </group>
+      <mesh ref={flare} geometry={G.plane()} material={room.materials.flare} position={RING} rotation-y={AI_YAW} visible={false} />
       <Monitor p={[0.16, 0.76, -2.6]} ry={-0.5} w={0.6} h={0.36} screen={room.materials.code} />
       <mesh ref={halo} geometry={G.plane()} material={room.materials.screenHalo} position={[-0.62, 1.2, -2.98]} scale={[2.2, 1.5, 1]} />
       <pointLight ref={light} color="#3d8bff" position={[-0.6, 1.38, -2.42]} intensity={3} distance={4.5} decay={2} />
@@ -590,7 +612,59 @@ function Moonlight() {
   );
 }
 
-export function Bedroom({ awake, onScreen }: { awake: boolean; onScreen: () => void }) {
+const SEAT: V3 = [-0.66, 0, -1.88];
+const BODY = 0.8;
+const LIFT = 0.16;
+
+const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
+
+function Pulled({ room, active, children }: { room: Room; active: boolean; children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  const glow = useRef<THREE.Mesh>(null);
+  const time = useRef(0);
+  const v = useMemo(() => ({ start: new THREE.Vector3(SEAT[0], SEAT[1] + BODY, SEAT[2]), dir: new THREE.Vector3(), side: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), q: new THREE.Quaternion() }), []);
+  useEffect(
+    () => () => {
+      pullState.k = 0;
+    },
+    [],
+  );
+  useFrame(({ camera }, dt) => {
+    const g = ref.current;
+    if (!g) return;
+    time.current = active ? time.current + dt : 0;
+    const k = Math.min(1, time.current / ((PULL_MS / 1000) * 0.94));
+    pullState.k = k;
+    const lift = smooth(0, 0.22, k);
+    const x = THREE.MathUtils.clamp((k - 0.14) / 0.86, 0, 1);
+    const travel = x * x * x * (x * (x * 6 - 15) + 10) * 0.35 + x * x * x * 0.65;
+    const shake = (1 - travel) * lift * 0.012;
+    g.position.copy(v.start).lerp(RING, travel);
+    g.position.y += lift * LIFT * (1 - travel) + Math.sin(time.current * 31) * shake;
+    g.position.x += Math.cos(time.current * 27) * shake;
+    v.dir.subVectors(RING, v.start).normalize();
+    v.side.crossVectors(v.dir, v.up).normalize();
+    const orbit = Math.sin(travel * Math.PI) * 0.16 * (1 - travel);
+    const a = travel * Math.PI * 5;
+    g.position.addScaledVector(v.side, Math.cos(a) * orbit).addScaledVector(v.up, Math.sin(a) * orbit);
+    g.rotation.set(-lift * 0.25 - travel * 0.9, -0.45 + travel * Math.PI * 3, Math.sin(time.current * 3) * 0.1 * lift + travel * 1.2);
+    g.scale.setScalar(Math.max(0.001, 1 - smooth(0.35, 1, travel) * 0.999));
+    if (glow.current) {
+      glow.current.visible = k > 0;
+      glow.current.quaternion.copy(camera.quaternion).premultiply(v.q.copy(g.quaternion).invert());
+      glow.current.scale.setScalar(0.9 + travel * 0.8);
+    }
+    room.materials.glow.opacity = lift * 0.35 + travel * 0.65;
+  });
+  return (
+    <group ref={ref} position={v.start} rotation-y={-0.45}>
+      <group position-y={-BODY}>{children}</group>
+      <mesh ref={glow} geometry={G.plane()} material={room.materials.glow} visible={false} />
+    </group>
+  );
+}
+
+export function Bedroom({ awake, pull, onScreen }: { awake: boolean; pull: boolean; onScreen: () => void }) {
   const room = useRoom();
   return (
     <group>
@@ -600,7 +674,11 @@ export function Bedroom({ awake, onScreen }: { awake: boolean; onScreen: () => v
       <Desk room={room} />
       <AiScreen room={room} awake={awake} onScreen={onScreen} />
       <Chair p={[-0.66, 0, -1.88]} ry={-0.45} />
-      <Child position={[-0.66, 0, -1.88]} awake={awake} />
+      <Pulled room={room} active={pull}>
+        <group rotation-y={0.45}>
+          <Child awake={awake} />
+        </group>
+      </Pulled>
       <mesh geometry={G.plane()} material={room.materials.blob} rotation-x={-Math.PI / 2} position={[-0.66, 0.007, -1.98]} scale={[1.1, 1.1, 1]} />
       <mesh geometry={G.plane()} material={room.materials.blob} rotation-x={-Math.PI / 2} position={[-0.6, 0.006, -2.62]} scale={[2.4, 1.1, 1]} />
       <mesh geometry={G.plane()} material={room.materials.blob} rotation-x={-Math.PI / 2} position={[2.76, 0.006, -1.95]} scale={[1.6, 2.6, 1]} />

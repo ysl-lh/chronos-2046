@@ -4,7 +4,9 @@ import { en } from '../../src/data/content/en';
 import { fr } from '../../src/data/content/fr';
 import { EXHIBITS, QUIZ_ANSWERS, REQUIRED_MEMORIES, WINGS } from '../../src/data/exhibits';
 import { STRINGS } from '../../src/i18n/strings';
-import { PLACEMENTS } from '../../src/world/layout';
+import { futureMemory } from '../../src/store/memory';
+import { restoration } from '../../src/story/state';
+import { PLACEMENTS, QUIZ_POINTS } from '../../src/world/layout';
 
 const keysDeep = (o: unknown, prefix = ''): string[] =>
   o && typeof o === 'object' && !Array.isArray(o)
@@ -41,6 +43,30 @@ describe('content', () => {
 
   it('every exhibit is placed in the museum', () => {
     expect(PLACEMENTS.map((p) => p.id).sort()).toEqual(EXHIBITS.map((e) => e.id).sort());
+  });
+
+  it('keeps pedestals apart from each other and from the wing terminal', () => {
+    for (const p of PLACEMENTS) {
+      for (const q of PLACEMENTS) if (q !== p) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id}/${q.id}`).toBeGreaterThan(6);
+      expect(Math.hypot(p.x - QUIZ_POINTS[p.wing].x, p.z - QUIZ_POINTS[p.wing].z), p.id).toBeGreaterThan(6);
+    }
+  });
+
+  it('covers 2022–2026 in every wing with sourced discoveries, unusual inventions and collective successes', () => {
+    const recent = EXHIBITS.filter((e) => e.kind === 'historical' && e.year >= 2022);
+    for (const w of WINGS) expect(recent.filter((e) => e.wing === w).length, w).toBeGreaterThanOrEqual(2);
+    expect(new Set(recent.map((e) => e.year))).toEqual(new Set([2022, 2023, 2024, 2025, 2026]));
+    for (const e of recent) expect(e.sources.length, e.id).toBeGreaterThan(0);
+    const facets = EXHIBITS.filter((e) => e.facet);
+    expect(facets.every((e) => e.kind === 'historical')).toBe(true);
+    expect(facets.filter((e) => e.facet === 'unusual').length).toBeGreaterThanOrEqual(2);
+    expect(facets.filter((e) => e.facet === 'collective').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('leaves the shared memory of the future unchanged', () => {
+    const recent = EXHIBITS.filter((e) => e.kind === 'historical' && e.year >= 2022).map((e) => e.id);
+    expect(futureMemory(recent)).toBe(0);
+    expect(restoration(recent)).toBe(0);
   });
 
   it.each([

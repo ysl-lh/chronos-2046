@@ -103,6 +103,11 @@ export function ExhibitBody({ id, expanded = false, headingLevel = 3 }: { id: st
           {t.fictionalNote}
         </p>
       )}
+      {meta.facet && (
+        <p className="inline-block border border-gold/50 bg-gold/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.15em] text-gold-light" data-testid="exhibit-facet">
+          {meta.facet === 'unusual' ? t.facetUnusual : t.facetCollective}
+        </p>
+      )}
       <MemoryAnchor id={id} />
       <section>
         <H className="hud-label mb-1">{t.keyIdea}</H>

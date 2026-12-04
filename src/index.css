@@ -39,6 +39,20 @@ html, body, #root {
   .btn-ghost {
     @apply min-h-[40px] border border-white/20 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-holo/60 hover:text-holo-light;
   }
+  .glass-panel {
+    @apply border border-white/[0.12] bg-gradient-to-b from-white/[0.09] via-[#0c1222]/50 to-[#070a14]/65 backdrop-blur-2xl backdrop-saturate-150;
+    box-shadow: 0 30px 70px -28px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(159, 225, 255, 0.04);
+  }
+  .nav-glass .btn-ghost,
+  .nav-glass .btn-gold {
+    @apply rounded-full transition-all duration-300 ease-out;
+  }
+  .nav-glass .btn-ghost {
+    @apply border-white/15 bg-white/[0.04] backdrop-blur-sm hover:bg-white/[0.08];
+  }
+  .nav-glass .btn-gold {
+    @apply bg-gradient-to-r from-gold/25 to-gold/[0.08] hover:-translate-y-px hover:from-gold/35 hover:shadow-[0_8px_30px_-8px_rgba(243,207,122,0.7)] active:translate-y-0;
+  }
   .corner-frame { position: relative; }
   .corner-frame::before, .corner-frame::after {
     content: ''; position: absolute; width: 14px; height: 14px; border-color: var(--gold); pointer-events: none;
@@ -63,9 +77,18 @@ html, body, #root {
 @keyframes warp-soft { 0% { opacity: 0; } 35% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes embers { from { transform: translateY(8%); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-12%); opacity: 0; } }
 .anim-warp-soft { animation: warp-soft 3s ease-in-out both; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.anim-panel-in { animation: panel-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes through { 0% { opacity: 1; filter: brightness(1.6); } 25% { opacity: 1; filter: brightness(1); } 100% { opacity: 0; } }
+@keyframes through-rays { from { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); } to { transform: translate(-50%, -50%) scale(1.8) rotate(-40deg); } }
+.anim-through { animation: through 1.8s cubic-bezier(0.3, 0, 0.2, 1) both; }
+.anim-through-rays { animation: through-rays 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
 .anim-embers { animation: embers 3s ease-out both; }
 .anim-glitch { animation: glitch 2.6s steps(1) infinite; }
 .anim-scan { animation: scan 6s linear infinite; }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.anim-fill { animation: fill linear both; transform-origin: left; }
+[dir='rtl'] .anim-fill { transform-origin: right; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
